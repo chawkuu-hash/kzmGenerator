@@ -1,0 +1,51 @@
+<?php
+/** Expects $g (generator row array) */
+$imgUrl = gen_img_url($g);
+$title = gen_title($g);
+$kzm = val($g['kzm_no'], '');
+$status = $g['status'] ?? 'In Stock';
+$phase = val($g['phase_type'], '-');
+$eng = trim(val($g['eng_brand'], '') . ' ' . (val($g['eng_model'], '') !== '-' ? val($g['eng_model'], '') : ''));
+$fuel = val($g['fuel_tank_capacity'], '-');
+$ctrl = val($g['ctrl_start_up_type'], '-');
+$isFav = is_favorite((int)$g['id']);
+?>
+<article class="gen-card">
+  <div class="gen-media-wrap">
+    <a href="<?= h(url('detail.php?id=' . (int)$g['id'])) ?>" class="gen-media">
+      <?php if ($imgUrl): ?>
+        <img src="<?= h($imgUrl) ?>" alt="<?= h($title) ?>" loading="lazy">
+      <?php else: ?>
+        <div class="gen-placeholder">
+          <span class="ph-icon">⚡</span>
+          <span><?= h($title) ?></span>
+        </div>
+      <?php endif; ?>
+      <div class="badge-row">
+        <span class="badge badge-kzm"><?= $kzm !== '-' && $kzm !== '' ? 'KZM - ' . h($kzm) : 'KZM Stock' ?></span>
+        <span class="badge <?= h(status_class($status)) ?>"><?= h(status_label($status)) ?></span>
+      </div>
+    </a>
+    <button
+      type="button"
+      class="fav-btn <?= $isFav ? 'is-fav' : '' ?>"
+      data-gen-id="<?= (int)$g['id'] ?>"
+      title="<?= $isFav ? 'သိမ်းဆည်းမှုမှ ဖယ်ရှားရန်' : 'သိမ်းဆည်းရန်' ?>"
+      aria-label="Favorite"
+    ><?= $isFav ? '★' : '☆' ?></button>
+  </div>
+  <div class="gen-body">
+    <h3><a href="<?= h(url('detail.php?id=' . (int)$g['id'])) ?>"><?= h($title) ?></a></h3>
+    <div class="gen-sub">Engine: <?= h($eng !== '' ? $eng : '-') ?> • <?= h(val($g['gen_country_make'], '-')) ?></div>
+    <div class="gen-specs">
+      <div><span>Phase</span><strong><?= h($phase) ?></strong></div>
+      <div><span>Rated KW</span><strong><?= h(val($g['rated_kw'], '-')) ?></strong></div>
+      <div><span>ဆီတိုင်ကီ</span><strong><?= h($fuel) ?></strong></div>
+      <div><span>Start စနစ်</span><strong><?= h($ctrl) ?></strong></div>
+    </div>
+    <div class="gen-foot">
+      <span class="gen-type"><?= h(val($g['listing_type'], 'ရောင်း / ငှား')) ?></span>
+      <a href="<?= h(url('detail.php?id=' . (int)$g['id'])) ?>" class="btn btn-dark btn-sm">အသေးစိတ်ကြည့်ရန်</a>
+    </div>
+  </div>
+</article>

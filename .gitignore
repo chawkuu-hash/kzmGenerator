@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+*.log
+error_log
+kzmweb_bluehost.zip
+cgi-bin/
+.well-known/

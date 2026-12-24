@@ -1,0 +1,292 @@
+<?php
+require_once __DIR__ . '/includes/db.php';
+
+$id = (int)($_GET['id'] ?? 0);
+$pdo = db();
+$stmt = $pdo->prepare("SELECT * FROM generators WHERE id = ?");
+$stmt->execute([$id]);
+$g = $stmt->fetch();
+
+if (!$g) {
+    http_response_code(404);
+    $pageTitle = 'မီးစက် မတွေ့ပါ — ' . SITE_NAME;
+    include __DIR__ . '/includes/header.php';
+    echo '<section class="section"><div class="container panel text-center"><h2>မီးစက် အချက်အလက် မတွေ့ပါ</h2><a href="' . h(url('generators.php')) . '" class="btn btn-primary">မီးစက်စာရင်းသို့ ပြန်သွားရန်</a></div></section>';
+    include __DIR__ . '/includes/footer.php';
+    exit;
+}
+
+// Handle quick inquiry form on detail page
+$authUser = current_user();
+$inqSuccess = false;
+$inqError = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_inquiry'])) {
+    $name = trim($_POST['customer_name'] ?? '');
+    $phone = trim($_POST['phone'] ?? '');
+    $type = trim($_POST['inquiry_type'] ?? 'ဝယ်ယူရန်');
+    $location = trim($_POST['location'] ?? '');
+    $message = trim($_POST['message'] ?? '');
+
+    if ($name === '' || $phone === '') {
+        $inqError = 'ကျေးဇူးပြု၍ အမည်နှင့် ဖုန်းနံပါတ် ဖြည့်ပေးပါ။';
+    } else {
+        $ins = $pdo->prepare("
+            INSERT INTO inquiries (generator_id, user_id, kzm_no, inquiry_type, customer_name, phone, location, message)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $ins->execute([$g['id'], $authUser ? (int)$authUser['id'] : null, $g['kzm_no'], $type, $name, $phone, $location, $message]);
+        $inqSuccess = true;
+    }
+}
+
+$title = gen_title($g);
+$pageTitle = $title . ($g['kzm_no'] ? ' (KZM - ' . $g['kzm_no'] . ')' : '') . ' — ' . SITE_NAME;
+$activePage = 'generators';
+$imgUrl = gen_img_url($g);
+$galleryUrls = [];
+if ($imgUrl) {
+    $galleryUrls[] = $imgUrl;
+}
+$galStmt = $pdo->prepare("SELECT image_path FROM generator_images WHERE generator_id = ? ORDER BY id ASC");
+$galStmt->execute([$g['id']]);
+foreach ($galStmt->fetchAll(PDO::FETCH_COLUMN) as $gp) {
+    if ($gp && file_exists(__DIR__ . '/' . $gp)) {
+        $galleryUrls[] = url($gp);
+    }
+}
+$galleryUrls = array_values(array_unique($galleryUrls));
+
+// Related generators
+$relStmt = $pdo->prepare("SELECT * FROM generators WHERE id != ? AND gen_brand = ? ORDER BY id DESC LIMIT 4");
+$relStmt->execute([$g['id'], $g['gen_brand']]);
+$related = $relStmt->fetchAll();
+
+// Parse appliances list into tags
+$appRaw = val($g['appliances'], '');
+$appTags = [];
+if ($appRaw !== '' && $appRaw !== '-') {
+    $parts = preg_split('/[,၊]+/u', $appRaw);
+    foreach ($parts as $p) {
+        $t = trim($p);
+        if ($t !== '') $appTags[] = $t;
+    }
+}
+
+include __DIR__ . '/includes/header.php';
+?>
+
+<section class="section" style="padding-top: 28px;">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="<?= h(url('index.php')) ?>">ပင်မ</a> /
+      <a href="<?= h(url('generators.php')) ?>">မီးစက်များ</a> /
+      <strong><?= h($title) ?></strong>
+    </div>
+
+    <div class="detail-top">
+      <div>
+        <div class="detail-img-wrap">
+          <?php if (!empty($galleryUrls)): ?>
+            <img id="detailMainImg" src="<?= h($galleryUrls[0]) ?>" alt="<?= h($title) ?>">
+          <?php else: ?>
+            <div class="gen-placeholder">
+              <span class="ph-icon" style="font-size:3rem;">⚡</span>
+              <span><?= h($title) ?></span>
+            </div>
+          <?php endif; ?>
+        </div>
+        <?php if (count($galleryUrls) > 1): ?>
+          <div class="detail-thumbs">
+            <?php foreach ($galleryUrls as $idx => $gUrl): ?>
+              <button type="button" class="detail-thumb-btn <?= $idx === 0 ? 'active' : '' ?>" data-src="<?= h($gUrl) ?>">
+                <img src="<?= h($gUrl) ?>" alt="<?= h($title) ?> #<?= $idx + 1 ?>">
+              </button>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </div>
+
+      <div class="detail-meta">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <?php if (!empty($g['kzm_no'])): ?>
+            <span class="badge badge-kzm">KZM No - <?= h($g['kzm_no']) ?></span>
+          <?php endif; ?>
+          <span class="badge <?= h(status_class($g['status'] ?? 'In Stock')) ?>"><?= h(status_label($g['status'] ?? 'In Stock')) ?></span>
+          <span class="badge" style="background:#e2e8f0;color:#1e293b;"><?= h(val($g['listing_type'], 'ရောင်း / ငှား')) ?></span>
+        </div>
+
+        <h1><?= h($title) ?></h1>
+        <div class="muted">
+          Model: <strong><?= h(val($g['gen_model'], '-')) ?></strong> •
+          Country: <strong><?= h(val($g['gen_country_make'], '-')) ?></strong>
+          <?php if (!empty($g['inspection_date'])): ?>
+            • စစ်ဆေးရက်: <strong><?= h($g['inspection_date']) ?></strong>
+          <?php endif; ?>
+        </div>
+
+        <div class="detail-price">
+          ဈေးနှုန်း - <?= h(val($g['price'], 'ဖုန်းဆက် မေးမြန်းရန်')) ?>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi"><span>Rated Output</span><strong><?= h(val($g['rated_kva'], '-')) ?> / <?= h(val($g['rated_kw'], '-')) ?></strong></div>
+          <div class="kpi"><span>Phase / Current</span><strong><?= h(val($g['phase_type'], '-')) ?> • <?= h(val($g['rated_current'], '-')) ?></strong></div>
+          <div class="kpi"><span>Engine</span><strong><?= h(val($g['eng_brand'], '-')) ?> <?= h(val($g['eng_model'], '') !== '-' ? $g['eng_model'] : '') ?></strong></div>
+          <div class="kpi"><span>Fuel Tank / Usage</span><strong><?= h(val($g['fuel_tank_capacity'], '-')) ?> • <?= h(val($g['fuel_consumption'], '-')) ?></strong></div>
+          <div class="kpi"><span>Dimension</span><strong><?= h(val($g['dimension'], '-')) ?></strong></div>
+          <div class="kpi"><span>Weight / Sound</span><strong><?= h(val($g['weight'], '-')) ?> • <?= h(val($g['sound_level'], '-')) ?></strong></div>
+        </div>
+
+        <?php
+          $viberDigits = preg_replace('/[^0-9+]/', '', CONTACT_VIBER);
+          if (str_starts_with($viberDigits, '09')) {
+              $viberDigits = '+959' . substr($viberDigits, 2);
+          }
+          $copyMsg = 'မင်္ဂလာပါ ' . SITE_NAME . ' — ' . ($g['kzm_no'] ? 'KZM-' . $g['kzm_no'] . ' ' : '') . $title . ' အကြောင်း မေးမြန်းချင်ပါတယ်။';
+          $isFavDetail = is_favorite((int)$g['id']);
+        ?>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="#inquiryBox" class="btn btn-primary">ဝယ်ယူရန် / ငှားရမ်းရန် မေးမြန်းပါ</a>
+          <a href="tel:<?= h(CONTACT_PHONE) ?>" class="btn btn-dark">📞 ဖုန်းခေါ်ရန်</a>
+          <a href="viber://chat?number=<?= h(urlencode($viberDigits)) ?>" class="btn btn-viber">💬 Viber</a>
+          <button type="button" class="btn btn-outline fav-btn-inline <?= $isFavDetail ? 'is-fav' : '' ?>" data-gen-id="<?= (int)$g['id'] ?>"><?= $isFavDetail ? '★ သိမ်းဆည်းပြီး' : '☆ သိမ်းဆည်းရန်' ?></button>
+          <button type="button" class="btn btn-outline copy-kzm-btn" data-copy="<?= h($copyMsg) ?>">📋 KZM Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div>
+        <div class="panel">
+          <h2>အပြည့်အစုံ စစ်ဆေးချက် အချက်အလက်များ (Full Specifications)</h2>
+          <table class="spec-table">
+            <tr class="spec-group-row"><th colspan="2">Generator Information</th></tr>
+            <tr><th>Brand / Country</th><td><?= h(val($g['gen_brand'], '-')) ?> (<?= h(val($g['gen_country_make'], '-')) ?>)</td></tr>
+            <tr><th>Model / Serial No</th><td><?= h(val($g['gen_model'], '-')) ?> | S/N: <?= h(val($g['gen_serial_no'], '-')) ?></td></tr>
+            <tr><th>Running Hours</th><td><?= h(val($g['running_hours'], '-')) ?></td></tr>
+            <tr><th>Fuel Tank / Consumption</th><td><?= h(val($g['fuel_tank_capacity'], '-')) ?> | <?= h(val($g['fuel_consumption'], '-')) ?></td></tr>
+            <tr><th>Dimension (L x W x H)</th><td><?= h(val($g['dimension'], '-')) ?></td></tr>
+            <tr><th>Weight / Sound Level</th><td><?= h(val($g['weight'], '-')) ?> | <?= h(val($g['sound_level'], '-')) ?></td></tr>
+
+            <tr class="spec-group-row"><th colspan="2">Engine</th></tr>
+            <tr><th>Brand / Country</th><td><?= h(val($g['eng_brand'], '-')) ?> (<?= h(val($g['eng_country_make'], '-')) ?>)</td></tr>
+            <tr><th>Model / Serial No</th><td><?= h(val($g['eng_model'], '-')) ?> | S/N: <?= h(val($g['eng_serial_no'], '-')) ?></td></tr>
+            <tr><th>Cylinder / Governor</th><td><?= h(val($g['eng_cylinder'], '-')) ?> | <?= h(val($g['eng_governor_type'], '-')) ?></td></tr>
+            <tr><th>Horse Power / RPM</th><td><?= h(val($g['eng_horse_power'], '-')) ?> | <?= h(val($g['eng_rpm'], '-')) ?></td></tr>
+            <tr><th>Aspiration / Cooling</th><td><?= h(val($g['eng_aspiration'], '-')) ?> | <?= h(val($g['eng_cooling_system'], '-')) ?></td></tr>
+
+            <tr class="spec-group-row"><th colspan="2">Alternator</th></tr>
+            <tr><th>Brand / Country</th><td><?= h(val($g['alt_brand'], '-')) ?> (<?= h(val($g['alt_country_make'], '-')) ?>)</td></tr>
+            <tr><th>Model / Serial No</th><td><?= h(val($g['alt_model'], '-')) ?> | S/N: <?= h(val($g['alt_serial_no'], '-')) ?></td></tr>
+            <tr><th>Type / Phase</th><td><?= h(val($g['alt_type'], '-')) ?> | <?= h(val($g['phase_type'], '-')) ?></td></tr>
+            <tr><th>Rated KVA / KW</th><td><?= h(val($g['rated_kva'], '-')) ?> / <?= h(val($g['rated_kw'], '-')) ?></td></tr>
+            <tr><th>Current / Freq / P.F</th><td><?= h(val($g['rated_current'], '-')) ?> | <?= h(val($g['frequency'], '-')) ?> | <?= h(val($g['power_factor'], '-')) ?></td></tr>
+
+            <tr class="spec-group-row"><th colspan="2">Control Panel / Power Supply</th></tr>
+            <tr><th>Start - Up Type</th><td><?= h(val($g['ctrl_start_up_type'], '-')) ?></td></tr>
+            <tr><th>Brand / Country</th><td><?= h(val($g['ctrl_brand'], '-')) ?> (<?= h(val($g['ctrl_country_make'], '-')) ?>)</td></tr>
+            <tr><th>Model / Supply Voltage</th><td><?= h(val($g['ctrl_model'], '-')) ?> | <?= h(val($g['ctrl_supply_voltage'], '-')) ?></td></tr>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h2>မီးစက် အသုံးပြုနိုင်သည့် ဝန်အားပမာဏ (Load Capacities)</h2>
+          <div class="load-grid">
+            <div class="load-box">
+              <h3>❄️ Aircon အရေအတွက်</h3>
+              <div class="load-item"><span>1. 1 ကောင်အား</span><strong><?= h(val($g['aircon_1hp'], '-')) ?></strong></div>
+              <div class="load-item"><span>2. 1 ကောင်ခွဲအား</span><strong><?= h(val($g['aircon_1_5hp'], '-')) ?></strong></div>
+              <div class="load-item"><span>3. 2 ကောင်အား</span><strong><?= h(val($g['aircon_2hp'], '-')) ?></strong></div>
+              <div class="load-item"><span>4. 2 ကောင်ခွဲအား</span><strong><?= h(val($g['aircon_2_5hp'], '-')) ?></strong></div>
+              <div class="load-item"><span>5. 3 ကောင်အား</span><strong><?= h(val($g['aircon_3hp'], '-')) ?></strong></div>
+            </div>
+            <div class="load-box">
+              <h3>⚙️ Motor အရေအတွက်</h3>
+              <div class="load-item"><span>1. 1 ကောင်အား</span><strong><?= h(val($g['motor_1hp'], '-')) ?></strong></div>
+              <div class="load-item"><span>2. 1 ကောင်ခွဲအား</span><strong><?= h(val($g['motor_1_5hp'], '-')) ?></strong></div>
+              <div class="load-item"><span>3. 2 ကောင်အား</span><strong><?= h(val($g['motor_2hp'], '-')) ?></strong></div>
+              <div class="load-item"><span>4. 2 ကောင်ခွဲအား</span><strong><?= h(val($g['motor_2_5hp'], '-')) ?></strong></div>
+              <div class="load-item"><span>5. 3 ကောင်အား</span><strong><?= h(val($g['motor_3hp'], '-')) ?></strong></div>
+            </div>
+          </div>
+
+          <?php if ($appTags): ?>
+            <h3 style="margin:18px 0 6px;font-size:0.95rem;">အသုံးပြုရန် သင့်လျော်သော ပစ္စည်းနှင့် နေရာများ</h3>
+            <div class="tag-cloud">
+              <?php foreach ($appTags as $t): ?>
+                <span class="tag"><?= h($t) ?></span>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <aside id="inquiryBox">
+        <div class="panel">
+          <h2>ဤမီးစက်အတွက် မေးမြန်းရန်</h2>
+          <?php if ($inqSuccess): ?>
+            <div class="alert alert-success">
+              ကျေးဇူးတင်ပါသည်။ သင့်မေးမြန်းချက်ကို လက်ခံရရှိပါပြီ။ မကြာမီ ပြန်လည်ဆက်သွယ်ပေးပါမည်။
+            </div>
+          <?php elseif ($inqError): ?>
+            <div class="alert alert-error"><?= h($inqError) ?></div>
+          <?php endif; ?>
+
+          <form method="post" style="display:grid;gap:12px;">
+            <input type="hidden" name="submit_inquiry" value="1">
+            <div class="field">
+              <label>အကြောင်းအရာ</label>
+              <select name="inquiry_type">
+                <option value="ဝယ်ယူရန်">ဝယ်ယူရန် (Buy)</option>
+                <option value="ငှားရမ်းရန်">ငှားရမ်းရန် (Rent)</option>
+                <option value="လဲလှယ်ရန်">လဲလှယ်ရန် (Trade-in)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>အမည် *</label>
+              <input type="text" name="customer_name" required value="<?= h($authUser['full_name'] ?? '') ?>" placeholder="သင့်အမည် ထည့်ပါ">
+            </div>
+            <div class="field">
+              <label>ဖုန်းနံပါတ် *</label>
+              <input type="text" name="phone" required value="<?= h($authUser['phone'] ?? '') ?>" placeholder="09-...">
+            </div>
+            <div class="field">
+              <label>မြို့နယ် / လိပ်စာ</label>
+              <input type="text" name="location" value="<?= h($authUser['location'] ?? '') ?>" placeholder="ဥပမာ: လှိုင်သာယာ / မရမ်းကုန်း">
+            </div>
+            <div class="field">
+              <label>မေးမြန်းလိုသော အချက်</label>
+              <textarea name="message" rows="3" placeholder="ဈေးနှုန်း၊ ပို့ဆောင်ခ၊ ငှားရမ်းကာလ စသည်..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">မေးမြန်းချက် ပေးပို့ရန်</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>တိုက်ရိုက် ဆက်သွယ်ရန်</h2>
+          <p class="muted" style="margin:0 0 8px;font-size:0.88rem;">KZM နံပါတ် <strong><?= h(val($g['kzm_no'], '-')) ?></strong> လို့ ပြောပြပြီး မေးမြန်းနိုင်ပါသည်။</p>
+          <div style="display:grid;gap:6px;font-size:0.9rem;">
+            <div>📞 ဖုန်း: <strong><?= h(CONTACT_PHONE) ?></strong></div>
+            <div>💬 Viber: <strong><?= h(CONTACT_VIBER) ?></strong></div>
+            <div>📍 လိပ်စာ: <strong><?= h(CONTACT_ADDRESS) ?></strong></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <?php if ($related): ?>
+      <div style="margin-top: 24px;">
+        <div class="section-head">
+          <h2><?= h(val($g['gen_brand'], 'အခြား')) ?> အမှတ်တံဆိပ် မီးစက်များ</h2>
+        </div>
+        <div class="gen-grid">
+          <?php foreach ($related as $rel): ?>
+            <?php $g = $rel; include __DIR__ . '/includes/gen_card.php'; ?>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    <?php endif; ?>
+  </div>
+</section>
+
+<?php include __DIR__ . '/includes/footer.php'; ?>

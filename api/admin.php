@@ -1,0 +1,198 @@
+<?php
+require_once __DIR__ . '/bootstrap.php';
+
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$in = $method === 'POST' ? api_input() : $_GET;
+$action = trim($_GET['action'] ?? $in['action'] ?? 'dashboard');
+$pdo = db();
+
+// Admin Login (no token required)
+if ($action === 'login') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $username = trim($in['username'] ?? '');
+    $password = $in['password'] ?? '';
+    $device = trim($in['device_name'] ?? 'Android Admin');
+
+    if ($username === ADMIN_USERNAME && password_verify($password, ADMIN_PASSWORD_HASH)) {
+        $token = api_create_token(0, true, $device);
+        api_json([
+            'ok'    => true,
+            'token' => $token,
+            'admin' => ['username' => ADMIN_USERNAME],
+        ]);
+    }
+    api_error('Invalid admin credentials.', 401);
+}
+
+// All other admin actions require Admin Bearer token
+$adminToken = api_require_admin();
+
+if ($action === 'logout') {
+    $pdo->prepare("DELETE FROM api_tokens WHERE token = ?")->execute([$adminToken['token']]);
+    api_json(['ok' => true]);
+}
+
+if ($action === 'dashboard') {
+    $stats = get_site_stats();
+    $brandStats = $pdo->query("
+        SELECT COALESCE(NULLIF(gen_brand, ''), 'Other') AS brand, COUNT(*) AS count
+        FROM generators
+        GROUP BY brand
+        ORDER BY count DESC
+        LIMIT 8
+    ")->fetchAll();
+    api_json([
+        'ok'           => true,
+        'stats'        => $stats,
+        'brand_counts' => $brandStats,
+    ]);
+}
+
+if ($action === 'inquiries') {
+    $status = trim($_GET['status'] ?? '');
+    if ($status !== '' && in_array($status, ['New', 'In Progress', 'Done'], true)) {
+        $stmt = $pdo->prepare("SELECT * FROM inquiries WHERE status = ? ORDER BY id DESC LIMIT 150");
+        $stmt->execute([$status]);
+        $rows = $stmt->fetchAll();
+    } else {
+        $rows = $pdo->query("SELECT * FROM inquiries ORDER BY id DESC LIMIT 150")->fetchAll();
+    }
+    api_json(['ok' => true, 'items' => $rows]);
+}
+
+if ($action === 'inquiry_status') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $id = (int)($in['id'] ?? 0);
+    $st = trim($in['status'] ?? '');
+    if ($id <= 0 || !in_array($st, ['New', 'In Progress', 'Done'], true)) {
+        api_error('Invalid id or status.', 422);
+    }
+    $pdo->prepare("UPDATE inquiries SET status = ? WHERE id = ?")->execute([$st, $id]);
+    api_json(['ok' => true, 'id' => $id, 'status' => $st]);
+}
+
+if ($action === 'inquiry_delete') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $id = (int)($in['id'] ?? 0);
+    if ($id <= 0) api_error('Invalid id.', 422);
+    $pdo->prepare("DELETE FROM inquiries WHERE id = ?")->execute([$id]);
+    api_json(['ok' => true]);
+}
+
+if ($action === 'users') {
+    $q = trim($_GET['q'] ?? '');
+    $sql = "
+        SELECT u.id, u.full_name, u.phone, u.email, u.location, u.status, u.avatar_color, u.created_at, u.last_login_at,
+            (SELECT COUNT(*) FROM user_favorites f WHERE f.user_id = u.id) AS fav_count,
+            (SELECT COUNT(*) FROM inquiries i WHERE i.user_id = u.id OR i.phone = u.phone) AS inq_count
+        FROM users u
+    ";
+    $params = [];
+    if ($q !== '') {
+        $sql .= " WHERE u.full_name LIKE ? OR u.phone LIKE ? OR u.email LIKE ?";
+        $like = '%' . $q . '%';
+        $params = [$like, $like, $like];
+    }
+    $sql .= " ORDER BY u.id DESC LIMIT 200";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    api_json(['ok' => true, 'items' => $stmt->fetchAll()]);
+}
+
+if ($action === 'user_toggle') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $uid = (int)($in['id'] ?? 0);
+    $stmt = $pdo->prepare("SELECT status FROM users WHERE id = ?");
+    $stmt->execute([$uid]);
+    $cur = $stmt->fetchColumn();
+    if ($cur === false) api_error('User not found.', 404);
+    $next = $cur === 'active' ? 'suspended' : 'active';
+    $pdo->prepare("UPDATE users SET status = ? WHERE id = ?")->execute([$next, $uid]);
+    api_json(['ok' => true, 'id' => $uid, 'status' => $next]);
+}
+
+if ($action === 'user_delete') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $uid = (int)($in['id'] ?? 0);
+    if ($uid <= 0) api_error('Invalid user id.', 422);
+    $pdo->prepare("DELETE FROM users WHERE id = ?")->execute([$uid]);
+    api_json(['ok' => true]);
+}
+
+if ($action === 'generator_status') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $gid = (int)($in['id'] ?? 0);
+    $st = trim($in['status'] ?? '');
+    if ($gid <= 0 || !in_array($st, ['In Stock', 'Rented', 'Sold', 'Consignment'], true)) {
+        api_error('Invalid id or status.', 422);
+    }
+    $pdo->prepare("UPDATE generators SET status = ? WHERE id = ?")->execute([$st, $gid]);
+    api_json(['ok' => true, 'id' => $gid, 'status' => $st]);
+}
+
+if ($action === 'generator_delete') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $gid = (int)($in['id'] ?? 0);
+    if ($gid <= 0) api_error('Invalid id.', 422);
+    $pdo->prepare("DELETE FROM generators WHERE id = ?")->execute([$gid]);
+    api_json(['ok' => true]);
+}
+
+if ($action === 'generator_save') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $id = (int)($in['id'] ?? 0);
+    $fields = [
+        'kzm_no', 'gen_brand', 'gen_country_make', 'gen_model', 'gen_serial_no',
+        'eng_brand', 'eng_country_make', 'eng_model', 'eng_serial_no',
+        'eng_cylinder', 'eng_governor_type', 'eng_horse_power', 'eng_rpm',
+        'eng_aspiration', 'eng_cooling_system',
+        'alt_brand', 'alt_country_make', 'alt_model', 'alt_serial_no',
+        'alt_type', 'phase_type', 'rated_kva', 'rated_kw', 'rated_current',
+        'frequency', 'power_factor',
+        'fuel_tank_capacity', 'fuel_consumption', 'running_hours', 'price',
+        'dimension', 'weight', 'sound_level',
+        'ctrl_start_up_type', 'ctrl_brand', 'ctrl_country_make', 'ctrl_model', 'ctrl_supply_voltage',
+        'aircon_1hp', 'aircon_1_5hp', 'aircon_2hp', 'aircon_2_5hp', 'aircon_3hp',
+        'motor_1hp', 'motor_1_5hp', 'motor_2hp', 'motor_2_5hp', 'motor_3hp',
+        'appliances', 'status', 'listing_type', 'rental_rate_day', 'rental_rate_month',
+    ];
+    $data = [];
+    foreach ($fields as $f) {
+        if (array_key_exists($f, $in)) {
+            $data[$f] = trim((string)$in[$f]);
+        }
+    }
+    if (empty($data['gen_brand']) && $id === 0) {
+        api_error('gen_brand is required.', 422);
+    }
+
+    if (!empty($_FILES['photo']['name']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
+        $ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
+        $info = @getimagesize($_FILES['photo']['tmp_name']);
+        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) && $info) {
+            $uploadDir = __DIR__ . '/../assets/images/generators';
+            if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
+            $fname = 'upload_' . time() . '_' . mt_rand(100, 999) . '.' . $ext;
+            move_uploaded_file($_FILES['photo']['tmp_name'], $uploadDir . '/' . $fname);
+            $data['image_path'] = 'assets/images/generators/' . $fname;
+            $data['has_photo'] = 1;
+        }
+    }
+
+    if ($id > 0) {
+        if (empty($data)) api_error('No fields to update.', 422);
+        $sets = implode(', ', array_map(fn($k) => "{$k} = ?", array_keys($data)));
+        $pdo->prepare("UPDATE generators SET {$sets} WHERE id = ?")->execute([...array_values($data), $id]);
+        api_json(['ok' => true, 'id' => $id]);
+    } else {
+        $data['source_file'] = 'api_' . time() . '.xlsx';
+        $data['status'] = $data['status'] ?? 'In Stock';
+        $data['listing_type'] = $data['listing_type'] ?? 'ရောင်း / ငှား';
+        $cols = implode(', ', array_keys($data));
+        $phs = implode(', ', array_fill(0, count($data), '?'));
+        $pdo->prepare("INSERT INTO generators ({$cols}) VALUES ({$phs})")->execute(array_values($data));
+        api_json(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+    }
+}
+
+api_error('Unknown admin action.', 400);
