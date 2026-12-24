@@ -41,23 +41,43 @@ if ($action === 'dashboard') {
         ORDER BY count DESC
         LIMIT 8
     ")->fetchAll();
+
+    $listingCounts = ['ရောင်း / ငှား' => 0, 'ရောင်းရန်' => 0, 'ငှားရန်' => 0, 'ရောင်းချလိုသော' => 0];
+    foreach ($pdo->query("SELECT COALESCE(NULLIF(listing_type, ''), 'ရောင်း / ငှား') AS lt, COUNT(*) AS cnt FROM generators GROUP BY lt") as $row) {
+        $listingCounts[$row['lt']] = (int)$row['cnt'];
+    }
+
+    $inqTypeCounts = ['ဝယ်ယူရန်' => 0, 'ငှားရမ်းရန်' => 0, 'ရောင်းချရန်' => 0, 'လဲလှယ်ရန်' => 0];
+    foreach ($pdo->query("SELECT inquiry_type, COUNT(*) AS cnt FROM inquiries GROUP BY inquiry_type") as $row) {
+        $inqTypeCounts[$row['inquiry_type']] = (int)$row['cnt'];
+    }
+
     api_json([
-        'ok'           => true,
-        'stats'        => $stats,
-        'brand_counts' => $brandStats,
+        'ok'                  => true,
+        'stats'               => $stats,
+        'listing_counts'      => $listingCounts,
+        'inquiry_type_counts' => $inqTypeCounts,
+        'brand_counts'        => $brandStats,
     ]);
 }
 
 if ($action === 'inquiries') {
     $status = trim($_GET['status'] ?? '');
+    $inqType = trim($_GET['type'] ?? $_GET['inquiry_type'] ?? '');
+    $where = [];
+    $params = [];
     if ($status !== '' && in_array($status, ['New', 'In Progress', 'Done'], true)) {
-        $stmt = $pdo->prepare("SELECT * FROM inquiries WHERE status = ? ORDER BY id DESC LIMIT 150");
-        $stmt->execute([$status]);
-        $rows = $stmt->fetchAll();
-    } else {
-        $rows = $pdo->query("SELECT * FROM inquiries ORDER BY id DESC LIMIT 150")->fetchAll();
+        $where[] = "status = ?";
+        $params[] = $status;
     }
-    api_json(['ok' => true, 'items' => $rows]);
+    if ($inqType !== '' && in_array($inqType, ['ဝယ်ယူရန်', 'ငှားရမ်းရန်', 'ရောင်းချရန်', 'လဲလှယ်ရန်'], true)) {
+        $where[] = "inquiry_type = ?";
+        $params[] = $inqType;
+    }
+    $sql = "SELECT * FROM inquiries" . ($where ? " WHERE " . implode(" AND ", $where) : "") . " ORDER BY id DESC LIMIT 150";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    api_json(['ok' => true, 'items' => $stmt->fetchAll()]);
 }
 
 if ($action === 'inquiry_status') {
@@ -128,6 +148,32 @@ if ($action === 'generator_status') {
     }
     $pdo->prepare("UPDATE generators SET status = ? WHERE id = ?")->execute([$st, $gid]);
     api_json(['ok' => true, 'id' => $gid, 'status' => $st]);
+}
+
+if ($action === 'generator_listing_type') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $gid = (int)($in['id'] ?? 0);
+    $lt = trim($in['listing_type'] ?? '');
+    if ($gid <= 0 || !in_array($lt, ['ရောင်း / ငှား', 'ရောင်းရန်', 'ငှားရန်', 'ရောင်းချလိုသော'], true)) {
+        api_error('Invalid id or listing_type.', 422);
+    }
+    $pdo->prepare("UPDATE generators SET listing_type = ? WHERE id = ?")->execute([$lt, $gid]);
+    api_json(['ok' => true, 'id' => $gid, 'listing_type' => $lt]);
+}
+
+if ($action === 'gallery_delete') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $galId = (int)($in['id'] ?? 0);
+    if ($galId <= 0) api_error('Invalid gallery id.', 422);
+    $stmt = $pdo->prepare("SELECT image_path FROM generator_images WHERE id = ?");
+    $stmt->execute([$galId]);
+    $path = $stmt->fetchColumn();
+    if ($path) {
+        $pdo->prepare("DELETE FROM generator_images WHERE id = ?")->execute([$galId]);
+        $full = __DIR__ . '/../' . $path;
+        if (is_file($full)) @unlink($full);
+    }
+    api_json(['ok' => true]);
 }
 
 if ($action === 'generator_delete') {

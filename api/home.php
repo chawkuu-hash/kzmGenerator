@@ -12,7 +12,12 @@ if ($user) {
 }
 
 $stats = get_site_stats();
-$featuredRows = db()->query("
+$pdo = db();
+$saleCount = (int)$pdo->query("SELECT COUNT(*) FROM generators WHERE listing_type IN ('ရောင်းရန်', 'ရောင်း / ငှား') OR listing_type IS NULL OR listing_type = ''")->fetchColumn();
+$rentCount = (int)$pdo->query("SELECT COUNT(*) FROM generators WHERE listing_type IN ('ငှားရန်', 'ရောင်း / ငှား') OR listing_type IS NULL OR listing_type = ''")->fetchColumn();
+$sellCount = (int)$pdo->query("SELECT COUNT(*) FROM generators WHERE listing_type = 'ရောင်းချလိုသော' OR status = 'Consignment'")->fetchColumn();
+
+$featuredRows = $pdo->query("
     SELECT * FROM generators
     WHERE image_path IS NOT NULL AND image_path != ''
     ORDER BY
@@ -40,9 +45,9 @@ api_json([
         'with_photo'       => $stats['with_photo'],
     ],
     'listing_categories' => [
-        ['key' => 'sale',         'title' => 'ရောင်းရန်မီးစက်များ'],
-        ['key' => 'rent',         'title' => 'ငှားရန်မီးစက်များ'],
-        ['key' => 'want_to_sell', 'title' => 'ရောင်းချလိုသော မီးစက်များ'],
+        ['key' => 'sale',         'title' => 'ရောင်းရန်မီးစက်များ',      'count' => $saleCount],
+        ['key' => 'rent',         'title' => 'ငှားရန်မီးစက်များ',       'count' => $rentCount],
+        ['key' => 'want_to_sell', 'title' => 'ရောင်းချလိုသော မီးစက်များ', 'count' => $sellCount],
     ],
     'categories' => [
         ['key' => 'home', 'title' => 'အိမ်သုံး / ဆိုင်သုံး', 'range' => '3 - 15 kVA'],
