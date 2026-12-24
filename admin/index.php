@@ -22,6 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quick_status_id'], $_
     }
 }
 
+// Handle quick generator listing_type change
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quick_listing_id'], $_POST['quick_listing_val'])) {
+    $gid = (int)$_POST['quick_listing_id'];
+    $newLt = trim($_POST['quick_listing_val']);
+    if (in_array($newLt, ['ရောင်း / ငှား', 'ရောင်းရန်', 'ငှားရန်', 'ရောင်းချလိုသော'], true)) {
+        $pdo->prepare("UPDATE generators SET listing_type = ? WHERE id = ?")->execute([$newLt, $gid]);
+        $flash = 'မီးစက် အမျိုးအစားကို ' . $newLt . ' သို့ ပြောင်းလဲပြီးပါပြီ။';
+    }
+}
+
 // Handle inquiry status update or delete
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inq_status_id'], $_POST['inq_status_val'])) {
     $inqId = (int)$_POST['inq_status_id'];
@@ -56,9 +66,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_user_id'])) {
 $tab = $_GET['tab'] ?? 'generators';
 $stats = get_site_stats();
 
-// Generators query with search & status filter
+// Generators query with search, status & listing_type filter
 $q = trim($_GET['q'] ?? '');
 $statusFilter = trim($_GET['status'] ?? '');
+$listingFilter = trim($_GET['listing_type'] ?? '');
 $genWhere = [];
 $genParams = [];
 if ($q !== '') {
@@ -70,19 +81,43 @@ if ($statusFilter !== '' && in_array($statusFilter, ['In Stock', 'Rented', 'Sold
     $genWhere[] = "status = ?";
     $genParams[] = $statusFilter;
 }
+if ($listingFilter !== '' && in_array($listingFilter, ['ရောင်း / ငှား', 'ရောင်းရန်', 'ငှားရန်', 'ရောင်းချလိုသော'], true)) {
+    $genWhere[] = "listing_type = ?";
+    $genParams[] = $listingFilter;
+}
 $genSql = "SELECT * FROM generators" . ($genWhere ? " WHERE " . implode(" AND ", $genWhere) : "") . " ORDER BY id DESC";
 $genStmt = $pdo->prepare($genSql);
 $genStmt->execute($genParams);
 $generators = $genStmt->fetchAll();
 
-// Inquiries query
+// Inquiries query with status & inquiry_type filter
 $inqFilter = trim($_GET['inq_status'] ?? '');
+$inqTypeFilter = trim($_GET['inq_type'] ?? '');
+$inqWhere = [];
+$inqParams = [];
 if ($inqFilter !== '' && in_array($inqFilter, ['New', 'In Progress', 'Done'], true)) {
-    $inqStmt = $pdo->prepare("SELECT * FROM inquiries WHERE status = ? ORDER BY id DESC LIMIT 150");
-    $inqStmt->execute([$inqFilter]);
-    $inquiries = $inqStmt->fetchAll();
-} else {
-    $inquiries = $pdo->query("SELECT * FROM inquiries ORDER BY id DESC LIMIT 150")->fetchAll();
+    $inqWhere[] = "status = ?";
+    $inqParams[] = $inqFilter;
+}
+if ($inqTypeFilter !== '' && in_array($inqTypeFilter, ['ဝယ်ယူရန်', 'ငှားရမ်းရန်', 'ရောင်းချရန်', 'လဲလှယ်ရန်'], true)) {
+    $inqWhere[] = "inquiry_type = ?";
+    $inqParams[] = $inqTypeFilter;
+}
+$inqSql = "SELECT * FROM inquiries" . ($inqWhere ? " WHERE " . implode(" AND ", $inqWhere) : "") . " ORDER BY id DESC LIMIT 150";
+$inqStmt = $pdo->prepare($inqSql);
+$inqStmt->execute($inqParams);
+$inquiries = $inqStmt->fetchAll();
+
+// Listing Type breakdown (Generators)
+$listingCounts = ['ရောင်း / ငှား' => 0, 'ရောင်းရန်' => 0, 'ငှားရန်' => 0, 'ရောင်းချလိုသော' => 0];
+foreach ($pdo->query("SELECT COALESCE(NULLIF(listing_type, ''), 'ရောင်း / ငှား') AS lt, COUNT(*) AS cnt FROM generators GROUP BY lt") as $row) {
+    $listingCounts[$row['lt']] = (int)$row['cnt'];
+}
+
+// Inquiry Type breakdown (Buy / Rent / Sell / Trade-in)
+$inqTypeCounts = ['ဝယ်ယူရန်' => 0, 'ငှားရမ်းရန်' => 0, 'ရောင်းချရန်' => 0, 'လဲလှယ်ရန်' => 0];
+foreach ($pdo->query("SELECT inquiry_type, COUNT(*) AS cnt FROM inquiries GROUP BY inquiry_type") as $row) {
+    $inqTypeCounts[$row['inquiry_type']] = (int)$row['cnt'];
 }
 
 // Users query
@@ -143,7 +178,7 @@ include __DIR__ . '/../includes/header.php';
       <div class="kpi-card kpi-accent">
         <span class="kpi-label">စုစုပေါင်း မီးစက်</span>
         <strong class="kpi-val"><?= $stats['total'] ?></strong>
-        <span class="kpi-sub">ဓာတ်ပုံပါရှိမှု <?= $stats['with_photo'] ?></span>
+        <span class="kpi-sub">ရောင်း/ငှား: <?= $listingCounts['ရောင်း / ငှား'] ?> • ရောင်းရန်: <?= $listingCounts['ရောင်းရန်'] ?> • ငှား: <?= $listingCounts['ငှားရန်'] ?> • ရောင်းချလို: <?= $listingCounts['ရောင်းချလိုသော'] ?></span>
       </div>
       <div class="kpi-card kpi-green">
         <span class="kpi-label">အဆင်သင့် (In Stock)</span>
@@ -151,9 +186,9 @@ include __DIR__ . '/../includes/header.php';
         <span class="kpi-sub">ငှား: <?= $stats['rented'] ?> • ရောင်းပြီး: <?= $stats['sold'] ?></span>
       </div>
       <div class="kpi-card kpi-blue">
-        <span class="kpi-label">မေးမြန်းချက် အသစ်</span>
-        <strong class="kpi-val"><?= $stats['new_inq'] ?></strong>
-        <span class="kpi-sub">စုစုပေါင်း <?= count($inquiries) ?> ခု</span>
+        <span class="kpi-label">ရောင်း/ဝယ်/ငှား တင်သွင်းမှု</span>
+        <strong class="kpi-val"><?= array_sum($inqTypeCounts) ?></strong>
+        <span class="kpi-sub">ဝယ်: <?= $inqTypeCounts['ဝယ်ယူရန်'] ?> • ငှား: <?= $inqTypeCounts['ငှားရမ်းရန်'] ?> • ရောင်းချလို: <?= $inqTypeCounts['ရောင်းချရန်'] ?> • အသစ်: <?= $stats['new_inq'] ?></span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">မှတ်ပုံတင် အသုံးပြုသူ</span>
@@ -170,6 +205,42 @@ include __DIR__ . '/../includes/header.php';
     </div>
 
     <?php if ($tab === 'overview'): ?>
+      <div class="contact-grid" style="margin-bottom:20px;">
+        <div class="panel">
+          <h2>မီးစက်တင်သွင်းမှု (ရောင်း • ငှား • ရောင်းချလိုသော)</h2>
+          <div class="admin-bars">
+            <?php
+              $maxLt = max(1, max($listingCounts));
+              foreach ($listingCounts as $ltLabel => $ltCnt):
+                $pct = round(($ltCnt / $maxLt) * 100);
+            ?>
+              <div class="bar-row">
+                <strong><?= h($ltLabel) ?></strong>
+                <div class="bar-track"><div class="bar-fill" style="width:<?= $pct ?>%;"></div></div>
+                <span class="muted" style="text-align:right;"><?= $ltCnt ?></span>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>ဖောက်သည် ရောင်း/ဝယ်/ငှား တင်သွင်းမှုများ</h2>
+          <div class="admin-bars">
+            <?php
+              $maxIt = max(1, max($inqTypeCounts));
+              foreach ($inqTypeCounts as $itLabel => $itCnt):
+                $pct = round(($itCnt / $maxIt) * 100);
+            ?>
+              <div class="bar-row">
+                <strong><?= h($itLabel) ?></strong>
+                <div class="bar-track"><div class="bar-fill" style="width:<?= $pct ?>%;background:linear-gradient(90deg,var(--green),var(--blue));"></div></div>
+                <span class="muted" style="text-align:right;"><?= $itCnt ?></span>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      </div>
+
       <div class="contact-grid">
         <div class="panel">
           <h2>အမှတ်တံဆိပ်အလိုက် မီးစက်အရေအတွက်</h2>
@@ -280,9 +351,15 @@ include __DIR__ . '/../includes/header.php';
     <?php elseif ($tab === 'inquiries'): ?>
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-          <h2 style="margin:0;border:none;padding:0;">ဖောက်သည် မေးမြန်းချက်များ</h2>
-          <form method="get" style="display:flex;gap:8px;">
+          <h2 style="margin:0;border:none;padding:0;">ရောင်း / ဝယ် / ငှား တင်သွင်းချက်များ (<?= count($inquiries) ?>)</h2>
+          <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="hidden" name="tab" value="inquiries">
+            <select name="inq_type" onchange="this.form.submit()" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;">
+              <option value="">All Types (ရောင်း/ဝယ်/ငှား)</option>
+              <?php foreach (['ဝယ်ယူရန်', 'ငှားရမ်းရန်', 'ရောင်းချရန်', 'လဲလှယ်ရန်'] as $it): ?>
+                <option value="<?= h($it) ?>" <?= $inqTypeFilter === $it ? 'selected' : '' ?>><?= h($it) ?> (<?= $inqTypeCounts[$it] ?? 0 ?>)</option>
+              <?php endforeach; ?>
+            </select>
             <select name="inq_status" onchange="this.form.submit()" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;">
               <option value="">All Status</option>
               <?php foreach (['New', 'In Progress', 'Done'] as $ist): ?>
@@ -290,6 +367,13 @@ include __DIR__ . '/../includes/header.php';
               <?php endforeach; ?>
             </select>
           </form>
+        </div>
+        <div class="profile-tabs" style="margin-bottom:14px;">
+          <a href="<?= h(url('admin/index.php?tab=inquiries')) ?>" class="tab-pill <?= $inqTypeFilter === '' ? 'active' : '' ?>">အားလုံး (<?= array_sum($inqTypeCounts) ?>)</a>
+          <a href="<?= h(url('admin/index.php?tab=inquiries&inq_type=' . urlencode('ဝယ်ယူရန်'))) ?>" class="tab-pill <?= $inqTypeFilter === 'ဝယ်ယူရန်' ? 'active' : '' ?>">💰 ဝယ်ယူရန် (<?= $inqTypeCounts['ဝယ်ယူရန်'] ?>)</a>
+          <a href="<?= h(url('admin/index.php?tab=inquiries&inq_type=' . urlencode('ငှားရမ်းရန်'))) ?>" class="tab-pill <?= $inqTypeFilter === 'ငှားရမ်းရန်' ? 'active' : '' ?>">📅 ငှားရမ်းရန် (<?= $inqTypeCounts['ငှားရမ်းရန်'] ?>)</a>
+          <a href="<?= h(url('admin/index.php?tab=inquiries&inq_type=' . urlencode('ရောင်းချရန်'))) ?>" class="tab-pill <?= $inqTypeFilter === 'ရောင်းချရန်' ? 'active' : '' ?>">🔄 ရောင်းချရန် (<?= $inqTypeCounts['ရောင်းချရန်'] ?>)</a>
+          <a href="<?= h(url('admin/index.php?tab=inquiries&inq_type=' . urlencode('လဲလှယ်ရန်'))) ?>" class="tab-pill <?= $inqTypeFilter === 'လဲလှယ်ရန်' ? 'active' : '' ?>">🔁 လဲလှယ်ရန် (<?= $inqTypeCounts['လဲလှယ်ရန်'] ?>)</a>
         </div>
         <?php if (empty($inquiries)): ?>
           <p class="muted">လောလောဆယ် မေးမြန်းချက် မရှိသေးပါ။</p>
@@ -351,6 +435,12 @@ include __DIR__ . '/../includes/header.php';
           <h2 style="margin:0;border:none;padding:0;">မီးစက်များ စီမံခန့်ခွဲရန်</h2>
           <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="hidden" name="tab" value="generators">
+            <select name="listing_type" onchange="this.form.submit()" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;">
+              <option value="">All Listing Types</option>
+              <?php foreach (['ရောင်း / ငှား', 'ရောင်းရန်', 'ငှားရန်', 'ရောင်းချလိုသော'] as $lt): ?>
+                <option value="<?= h($lt) ?>" <?= $listingFilter === $lt ? 'selected' : '' ?>><?= h($lt) ?> (<?= $listingCounts[$lt] ?? 0 ?>)</option>
+              <?php endforeach; ?>
+            </select>
             <select name="status" onchange="this.form.submit()" style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;">
               <option value="">All Status</option>
               <?php foreach (['In Stock', 'Rented', 'Sold', 'Consignment'] as $gst): ?>
@@ -370,8 +460,8 @@ include __DIR__ . '/../includes/header.php';
                 <th>KZM No</th>
                 <th>Brand / Model</th>
                 <th>KVA / Phase</th>
-                <th>Engine</th>
-                <th>ဈေးနှုန်း</th>
+                <th>အမျိုးအစား (ရောင်း/ငှား)</th>
+                <th>ဈေးနှုန်း / ငှားခ</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -390,8 +480,22 @@ include __DIR__ . '/../includes/header.php';
                   <td><strong><?= h(val($g['kzm_no'], '-')) ?></strong></td>
                   <td><?= h(val($g['gen_brand'], '-')) ?><br><span class="muted"><?= h(val($g['gen_model'], '-')) ?></span></td>
                   <td><?= h(val($g['rated_kva'], '-')) ?><br><span class="muted"><?= h(val($g['phase_type'], '-')) ?></span></td>
-                  <td><?= h(val($g['eng_brand'], '-')) ?> <?= h(val($g['eng_model'], '') !== '-' ? $g['eng_model'] : '') ?></td>
-                  <td><?= h(val($g['price'], '-')) ?></td>
+                  <td>
+                    <form method="post" style="margin:0;">
+                      <input type="hidden" name="quick_listing_id" value="<?= (int)$g['id'] ?>">
+                      <select name="quick_listing_val" onchange="this.form.submit()" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.8rem;font-family:inherit;">
+                        <?php foreach (['ရောင်း / ငှား', 'ရောင်းရန်', 'ငှားရန်', 'ရောင်းချလိုသော'] as $lt): ?>
+                          <option value="<?= h($lt) ?>" <?= ($g['listing_type'] ?? 'ရောင်း / ငှား') === $lt ? 'selected' : '' ?>><?= h($lt) ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                    </form>
+                  </td>
+                  <td>
+                    <strong><?= h(val($g['price'], '-')) ?></strong>
+                    <?php if (!empty($g['rental_rate_day']) || !empty($g['rental_rate_month'])): ?>
+                      <br><span class="muted" style="font-size:0.78rem;">ငှား: <?= h(val($g['rental_rate_day'], '-')) ?> / <?= h(val($g['rental_rate_month'], '-')) ?></span>
+                    <?php endif; ?>
+                  </td>
                   <td>
                     <form method="post" style="margin:0;">
                       <input type="hidden" name="quick_status_id" value="<?= (int)$g['id'] ?>">
