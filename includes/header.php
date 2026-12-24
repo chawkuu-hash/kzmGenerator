@@ -17,45 +17,122 @@ $authUser = current_user();
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>?v=5.3">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container nav-wrap">
-      <a href="<?= h(url('index.php')) ?>" class="brand">
-        <span class="brand-mark" aria-hidden="true">⚡</span>
-        <span class="brand-text">
-          <strong>Ko Zaw Mg</strong>
-          <small>မီးစက် Second ရောင်း • ဝယ် • ငှား</small>
-        </span>
-      </a>
+  <header class="site-header sticky-top">
+    <nav class="navbar navbar-expand-xl navbar-dark py-2">
+      <div class="container">
+        <a href="<?= h(url('index.php')) ?>" class="navbar-brand brand m-0 p-0">
+          <span class="brand-mark" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></span>
+          <span class="brand-text">
+            <strong>Ko Zaw Mg</strong>
+            <small>မီးစက် Second ရောင်း • ဝယ် • ငှား</small>
+          </span>
+        </a>
 
-      <button class="nav-toggle" id="navToggle" type="button" aria-label="မီနူးဖွင့်ရန်" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
+        <button class="navbar-toggler border-secondary shadow-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNavDrawer" aria-controls="mobileNavDrawer" aria-label="မီနူးဖွင့်ရန်">
+          <span class="navbar-toggler-icon"></span>
+        </button>
 
-      <nav class="site-nav" id="siteNav">
-        <div class="nav-menu-box">
-          <a href="<?= h(url('index.php')) ?>" class="<?= $activePage === 'home' ? 'active' : '' ?>">🏠 ပင်မ</a>
-          <a href="<?= h(url('generators.php?type=sale')) ?>" class="<?= $activePage === 'sale_gen' ? 'active' : '' ?>">💰 ရောင်းရန်</a>
-          <a href="<?= h(url('generators.php?type=rent')) ?>" class="<?= $activePage === 'rent_gen' ? 'active' : '' ?>">📅 ငှားရန်</a>
-          <a href="<?= h(url('generators.php?type=want_to_sell')) ?>" class="<?= $activePage === 'sell_gen' ? 'active' : '' ?>">🔄 ရောင်းချလိုသော</a>
-          <a href="<?= h(url('calculator.php')) ?>" class="<?= $activePage === 'calculator' ? 'active' : '' ?>">⚡ kVA တွက်ရန်</a>
-          <a href="<?= h(url('contact.php')) ?>" class="<?= $activePage === 'contact' ? 'active' : '' ?>">📞 ဆက်သွယ်ရန်</a>
+        <!-- Desktop Boxed Navigation -->
+        <div class="collapse navbar-collapse" id="desktopNavbar">
+          <div class="nav-menu-box mx-xl-auto my-2 my-xl-0">
+            <a href="<?= h(url('index.php')) ?>" class="<?= $activePage === 'home' ? 'active' : '' ?>"><i class="bi bi-house-door"></i> ပင်မ</a>
+            <a href="<?= h(url('generators.php?type=sale')) ?>" class="<?= $activePage === 'sale_gen' ? 'active' : '' ?>"><i class="bi bi-bag-check"></i> ရောင်းရန်</a>
+            <a href="<?= h(url('generators.php?type=rent')) ?>" class="<?= $activePage === 'rent_gen' ? 'active' : '' ?>"><i class="bi bi-calendar2-check"></i> ငှားရန်</a>
+            <a href="<?= h(url('generators.php?type=want_to_sell')) ?>" class="<?= $activePage === 'sell_gen' ? 'active' : '' ?>"><i class="bi bi-arrow-repeat"></i> ရောင်းချလိုသော</a>
+            <a href="<?= h(url('calculator.php')) ?>" class="<?= $activePage === 'calculator' ? 'active' : '' ?>"><i class="bi bi-calculator"></i> kVA တွက်ရန်</a>
+            <a href="<?= h(url('contact.php')) ?>" class="<?= $activePage === 'contact' ? 'active' : '' ?>"><i class="bi bi-telephone"></i> ဆက်သွယ်ရန်</a>
+          </div>
+
+          <div class="nav-actions-box">
+            <?php if ($authUser): ?>
+              <div class="dropdown">
+                <button class="nav-user dropdown-toggle border-0" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <span class="nav-avatar" style="background:<?= h($authUser['avatar_color'] ?: '#f59e0b') ?>;"><?= h(user_initials($authUser['full_name'])) ?></span>
+                  <span><?= h($authUser['full_name']) ?></span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2 rounded-3">
+                  <li><a class="dropdown-item py-2" href="<?= h(url('profile.php?tab=info')) ?>"><i class="bi bi-person me-2 text-primary"></i>ပရိုဖိုင်</a></li>
+                  <li><a class="dropdown-item py-2" href="<?= h(url('profile.php?tab=favorites')) ?>"><i class="bi bi-star me-2 text-warning"></i>သိမ်းဆည်းထားသော မီးစက်များ</a></li>
+                  <li><a class="dropdown-item py-2" href="<?= h(url('profile.php?tab=inquiries')) ?>"><i class="bi bi-card-checklist me-2 text-success"></i>မေးမြန်းချက် မှတ်တမ်း</a></li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li><a class="dropdown-item py-2 text-danger" href="<?= h(url('logout.php')) ?>"><i class="bi bi-box-arrow-right me-2"></i>ထွက်ရန်</a></li>
+                </ul>
+              </div>
+            <?php else: ?>
+              <a href="<?= h(url('login.php')) ?>" class="nav-box-outline <?= $activePage === 'login' ? 'active' : '' ?>"><i class="bi bi-box-arrow-in-right"></i> ဝင်ရန်</a>
+              <a href="<?= h(url('signup.php')) ?>" class="nav-signup <?= $activePage === 'signup' ? 'active' : '' ?>"><i class="bi bi-person-plus-fill"></i> အကောင့်ဖွင့်</a>
+            <?php endif; ?>
+            <a href="<?= h(url('admin/index.php')) ?>" class="nav-admin <?= $activePage === 'admin' ? 'active' : '' ?>"><i class="bi bi-shield-lock"></i> Admin</a>
+          </div>
         </div>
-        <div class="nav-actions-box">
-          <?php if ($authUser): ?>
-            <a href="<?= h(url('profile.php')) ?>" class="nav-user <?= $activePage === 'profile' ? 'active' : '' ?>">
-              <span class="nav-avatar" style="background:<?= h($authUser['avatar_color'] ?: '#f59e0b') ?>;"><?= h(user_initials($authUser['full_name'])) ?></span>
-              <span><?= h($authUser['full_name']) ?></span>
-            </a>
-          <?php else: ?>
-            <a href="<?= h(url('login.php')) ?>" class="nav-box-outline <?= $activePage === 'login' ? 'active' : '' ?>">🔑 ဝင်ရန်</a>
-            <a href="<?= h(url('signup.php')) ?>" class="nav-signup <?= $activePage === 'signup' ? 'active' : '' ?>">✨ အကောင့်ဖွင့်ရန်</a>
-          <?php endif; ?>
-          <a href="<?= h(url('admin/index.php')) ?>" class="nav-admin <?= $activePage === 'admin' ? 'active' : '' ?>">⚙️ Admin</a>
-        </div>
-      </nav>
-    </div>
+      </div>
+    </nav>
   </header>
+
+  <!-- Mobile Bootstrap 5 Offcanvas Boxed Menu -->
+  <div class="offcanvas offcanvas-end kzm-offcanvas text-bg-dark" tabindex="-1" id="mobileNavDrawer" aria-labelledby="mobileNavLabel">
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+      <div class="d-flex align-items-center gap-2" id="mobileNavLabel">
+        <span class="brand-mark" style="width:34px;height:34px;font-size:16px;"><i class="bi bi-lightning-charge-fill"></i></span>
+        <div>
+          <strong class="d-block lh-sm">Ko Zaw Mg</strong>
+          <small class="text-secondary" style="font-size:0.72rem;">မီးစက် ရောင်း • ဝယ် • ငှား</small>
+        </div>
+      </div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-3">
+      <div class="small text-uppercase text-secondary fw-semibold">မီနူး ကဏ္ဍများ</div>
+      <div class="row g-2">
+        <div class="col-6">
+          <a href="<?= h(url('index.php')) ?>" class="mobile-menu-tile <?= $activePage === 'home' ? 'active' : '' ?>">
+            <i class="bi bi-house-door fs-5"></i><span>ပင်မ</span>
+          </a>
+        </div>
+        <div class="col-6">
+          <a href="<?= h(url('generators.php?type=sale')) ?>" class="mobile-menu-tile <?= $activePage === 'sale_gen' ? 'active' : '' ?>">
+            <i class="bi bi-bag-check fs-5"></i><span>ရောင်းရန်</span>
+          </a>
+        </div>
+        <div class="col-6">
+          <a href="<?= h(url('generators.php?type=rent')) ?>" class="mobile-menu-tile <?= $activePage === 'rent_gen' ? 'active' : '' ?>">
+            <i class="bi bi-calendar2-check fs-5"></i><span>ငှားရန်</span>
+          </a>
+        </div>
+        <div class="col-6">
+          <a href="<?= h(url('generators.php?type=want_to_sell')) ?>" class="mobile-menu-tile <?= $activePage === 'sell_gen' ? 'active' : '' ?>">
+            <i class="bi bi-arrow-repeat fs-5"></i><span>ရောင်းချလိုသော</span>
+          </a>
+        </div>
+        <div class="col-6">
+          <a href="<?= h(url('calculator.php')) ?>" class="mobile-menu-tile <?= $activePage === 'calculator' ? 'active' : '' ?>">
+            <i class="bi bi-calculator fs-5"></i><span>kVA တွက်ရန်</span>
+          </a>
+        </div>
+        <div class="col-6">
+          <a href="<?= h(url('contact.php')) ?>" class="mobile-menu-tile <?= $activePage === 'contact' ? 'active' : '' ?>">
+            <i class="bi bi-telephone fs-5"></i><span>ဆက်သွယ်ရန်</span>
+          </a>
+        </div>
+      </div>
+
+      <hr class="border-secondary border-opacity-25 my-1">
+      <div class="small text-uppercase text-secondary fw-semibold">အကောင့် နှင့် စီမံခန့်ခွဲမှု</div>
+      <div class="d-grid gap-2">
+        <?php if ($authUser): ?>
+          <a href="<?= h(url('profile.php')) ?>" class="btn btn-primary"><i class="bi bi-person-circle me-1"></i> <?= h($authUser['full_name']) ?> (Profile)</a>
+          <a href="<?= h(url('logout.php')) ?>" class="btn btn-outline-light"><i class="bi bi-box-arrow-right me-1"></i> ထွက်ရန်</a>
+        <?php else: ?>
+          <a href="<?= h(url('signup.php')) ?>" class="btn btn-primary"><i class="bi bi-person-plus-fill me-1"></i> အကောင့်အသစ် ဖွင့်ရန်</a>
+          <a href="<?= h(url('login.php')) ?>" class="btn btn-outline-light"><i class="bi bi-box-arrow-in-right me-1"></i> အကောင့်ဝင်ရန်</a>
+        <?php endif; ?>
+        <a href="<?= h(url('admin/index.php')) ?>" class="btn btn-outline-warning"><i class="bi bi-shield-lock me-1"></i> Admin Dashboard</a>
+      </div>
+    </div>
+  </div>
   <main>

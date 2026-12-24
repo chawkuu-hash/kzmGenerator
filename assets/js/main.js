@@ -1,14 +1,5 @@
 // Ko Zaw Mg မီးစက် — Client-side helpers
 document.addEventListener('DOMContentLoaded', () => {
-  const toggle = document.getElementById('navToggle');
-  const nav = document.getElementById('siteNav');
-  if (toggle && nav) {
-    toggle.addEventListener('click', () => {
-      const open = nav.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-  }
-
   // Image preview on admin upload input
   const photoInput = document.getElementById('photoInput');
   const photoPreview = document.getElementById('photoPreview');

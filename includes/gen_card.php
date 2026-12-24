@@ -10,14 +10,14 @@ $fuel = val($g['fuel_tank_capacity'], '-');
 $ctrl = val($g['ctrl_start_up_type'], '-');
 $isFav = is_favorite((int)$g['id']);
 ?>
-<article class="gen-card">
+<article class="card gen-card border-0">
   <div class="gen-media-wrap">
     <a href="<?= h(url('detail.php?id=' . (int)$g['id'])) ?>" class="gen-media">
       <?php if ($imgUrl): ?>
         <img src="<?= h($imgUrl) ?>" alt="<?= h($title) ?>" loading="lazy">
       <?php else: ?>
         <div class="gen-placeholder">
-          <span class="ph-icon">⚡</span>
+          <span class="ph-icon"><i class="bi bi-lightning-charge-fill"></i></span>
           <span><?= h($title) ?></span>
         </div>
       <?php endif; ?>
@@ -36,7 +36,7 @@ $isFav = is_favorite((int)$g['id']);
   </div>
   <div class="gen-body">
     <h3><a href="<?= h(url('detail.php?id=' . (int)$g['id'])) ?>"><?= h($title) ?></a></h3>
-    <div class="gen-sub">Engine: <?= h($eng !== '' ? $eng : '-') ?> • <?= h(val($g['gen_country_make'], '-')) ?></div>
+    <div class="gen-sub"><i class="bi bi-gear-fill me-1 opacity-75"></i><?= h($eng !== '' ? $eng : '-') ?> • <?= h(val($g['gen_country_make'], '-')) ?></div>
     <div class="gen-specs">
       <div><span>Phase</span><strong><?= h($phase) ?></strong></div>
       <div><span>Rated KW</span><strong><?= h(val($g['rated_kw'], '-')) ?></strong></div>
@@ -45,7 +45,7 @@ $isFav = is_favorite((int)$g['id']);
     </div>
     <div class="gen-foot">
       <span class="gen-type"><?= h(val($g['listing_type'], 'ရောင်း / ငှား')) ?></span>
-      <a href="<?= h(url('detail.php?id=' . (int)$g['id'])) ?>" class="btn btn-dark btn-sm">အသေးစိတ်ကြည့်ရန်</a>
+      <a href="<?= h(url('detail.php?id=' . (int)$g['id'])) ?>" class="btn btn-dark btn-sm">အသေးစိတ် <i class="bi bi-arrow-right"></i></a>
     </div>
   </div>
 </article>
