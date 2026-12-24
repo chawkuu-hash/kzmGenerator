@@ -39,6 +39,11 @@ api_json([
         'brands'           => $stats['brands'],
         'with_photo'       => $stats['with_photo'],
     ],
+    'listing_categories' => [
+        ['key' => 'sale',         'title' => 'ရောင်းရန်မီးစက်များ'],
+        ['key' => 'rent',         'title' => 'ငှားရန်မီးစက်များ'],
+        ['key' => 'want_to_sell', 'title' => 'ရောင်းချလိုသော မီးစက်များ'],
+    ],
     'categories' => [
         ['key' => 'home', 'title' => 'အိမ်သုံး / ဆိုင်သုံး', 'range' => '3 - 15 kVA'],
         ['key' => 'biz',  'title' => 'လုပ်ငန်းသုံး / ရုံးသုံး', 'range' => '20 - 30 kVA'],

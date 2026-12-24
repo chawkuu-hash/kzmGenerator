@@ -5,20 +5,39 @@ $q = trim($_GET['q'] ?? '');
 $brand = trim($_GET['brand'] ?? '');
 $phase = trim($_GET['phase'] ?? '');
 $range = trim($_GET['range'] ?? '');
+$type = trim($_GET['type'] ?? '');
 $photoOnly = !empty($_GET['photo']);
 
-$activePage = match ($range) {
-    'home' => 'home_gen',
-    'biz'  => 'biz_gen',
-    default => 'generators',
+$activePage = match ($type) {
+    'sale'         => 'sale_gen',
+    'rent'         => 'rent_gen',
+    'want_to_sell' => 'sell_gen',
+    default        => match ($range) {
+        'home' => 'home_gen',
+        'biz'  => 'biz_gen',
+        default => 'generators',
+    },
 };
-$pageTitle = 'မီးစက်စာရင်းများ — ' . SITE_NAME;
+$typeLabels = [
+    'sale'         => 'ရောင်းရန်မီးစက်များ',
+    'rent'         => 'ငှားရန်မီးစက်များ',
+    'want_to_sell' => 'ရောင်းချလိုသော မီးစက်များ',
+];
+$pageTitle = ($typeLabels[$type] ?? 'မီးစက်စာရင်းများ') . ' — ' . SITE_NAME;
 
 $pdo = db();
 $brands = get_brands();
 
 $where = [];
 $params = [];
+
+if ($type === 'sale') {
+    $where[] = "(listing_type IN ('ရောင်းရန်', 'ရောင်း / ငှား') OR listing_type IS NULL OR listing_type = '')";
+} elseif ($type === 'rent') {
+    $where[] = "(listing_type IN ('ငှားရန်', 'ရောင်း / ငှား') OR listing_type IS NULL OR listing_type = '')";
+} elseif ($type === 'want_to_sell') {
+    $where[] = "(listing_type = 'ရောင်းချလိုသော' OR status = 'Consignment')";
+}
 
 if ($q !== '') {
     $where[] = "(kzm_no LIKE ? OR gen_brand LIKE ? OR gen_model LIKE ? OR eng_brand LIKE ? OR eng_model LIKE ? OR alt_brand LIKE ? OR rated_kva LIKE ?)";
@@ -66,14 +85,32 @@ include __DIR__ . '/includes/header.php';
 
 <section class="page-banner">
   <div class="container">
-    <h1>မီးစက်စာရင်းများ (<?= count($rows) ?> ခု)</h1>
-    <p>KZM နံပါတ်၊ Brand၊ kVA၊ Phase အလိုက် အလွယ်တကူ ရှာဖွေနိုင်ပါသည်</p>
+    <h1><?= h($typeLabels[$type] ?? 'မီးစက်စာရင်းများ') ?> (<?= count($rows) ?> ခု)</h1>
+    <p>KZM နံပါတ်၊ Brand၊ kVA၊ Phase နှင့် အမျိုးအစားအလိုက် အလွယ်တကူ ရှာဖွေနိုင်ပါသည်</p>
   </div>
 </section>
 
 <section class="section">
   <div class="container">
+    <div class="profile-tabs" style="margin-bottom:18px;">
+      <a href="<?= h(url('generators.php')) ?>" class="tab-pill <?= $type === '' ? 'active' : '' ?>">⚡ အားလုံး</a>
+      <a href="<?= h(url('generators.php?type=sale')) ?>" class="tab-pill <?= $type === 'sale' ? 'active' : '' ?>">💰 ရောင်းရန်မီးစက်များ</a>
+      <a href="<?= h(url('generators.php?type=rent')) ?>" class="tab-pill <?= $type === 'rent' ? 'active' : '' ?>">📅 ငှားရန်မီးစက်များ</a>
+      <a href="<?= h(url('generators.php?type=want_to_sell')) ?>" class="tab-pill <?= $type === 'want_to_sell' ? 'active' : '' ?>">🔄 ရောင်းချလိုသော မီးစက်များ</a>
+    </div>
+
+    <?php if ($type === 'want_to_sell'): ?>
+      <div class="cta-band" style="margin-bottom:20px;padding:20px 24px;">
+        <div>
+          <h3 style="margin:0 0 4px;">သင့်မီးစက်ကို ပြန်လည်ရောင်းချလိုပါသလား?</h3>
+          <p style="margin:0;font-size:0.9rem;color:#cbd5e1;">Ko Zaw Mg မီးစက်သို့ ကာလပေါက်ဈေးအတိုင်း ရောင်းချရန် သို့မဟုတ် အရောင်းတင်ရန် ဆက်သွယ်နိုင်ပါသည်။</p>
+        </div>
+        <a href="<?= h(url('contact.php?type=ရောင်းချရန်')) ?>" class="btn btn-primary">+ မီးစက်ရောင်းချရန် တင်မည်</a>
+      </div>
+    <?php endif; ?>
+
     <form method="get" action="<?= h(url('generators.php')) ?>" class="filter-bar">
+      <input type="hidden" name="type" value="<?= h($type) ?>">
       <div class="field">
         <label for="q">ရှာဖွေရန် (KZM No, Brand, Engine, Model)</label>
         <input id="q" name="q" type="text" value="<?= h($q) ?>" placeholder="ဥပမာ: 638, Cummins, Denyo, 20 KVA...">

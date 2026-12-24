@@ -64,6 +64,30 @@ include __DIR__ . '/includes/header.php';
   <div class="container">
     <div class="section-head">
       <div>
+        <h2>မီးစက် အမျိုးအစားအလိုက် ရွေးချယ်ရန်</h2>
+        <p>ရောင်းရန်၊ ငှားရန် နှင့် ရောင်းချလိုသော မီးစက်များကို ကဏ္ဍအလိုက် ကြည့်ရှုနိုင်ပါသည်</p>
+      </div>
+    </div>
+    <div class="cat-grid" style="margin-bottom:24px;">
+      <a href="<?= h(url('generators.php?type=sale')) ?>" class="cat-card">
+        <div class="cat-icon">💰</div>
+        <h3>ရောင်းရန်မီးစက်များ</h3>
+        <p>စစ်ဆေးမှုအပြည့်အစုံဖြင့် အဆင်သင့် ဝယ်ယူနိုင်သော Second မီးစက်များ</p>
+      </a>
+      <a href="<?= h(url('generators.php?type=rent')) ?>" class="cat-card">
+        <div class="cat-icon">📅</div>
+        <h3>ငှားရန်မီးစက်များ</h3>
+        <p>ပွဲတော်၊ ဆောက်လုပ်ရေး၊ ရုံးနှင့် စက်ရုံများအတွက် နေ့စဉ်/လစဉ် ငှားရမ်းနိုင်သော မီးစက်များ</p>
+      </a>
+      <a href="<?= h(url('generators.php?type=want_to_sell')) ?>" class="cat-card">
+        <div class="cat-icon">🔄</div>
+        <h3>ရောင်းချလိုသော မီးစက်များ</h3>
+        <p>ပိုင်ရှင်များမှ ရောင်းချလိုသော မီးစက်များ နှင့် Consignment စာရင်းများ</p>
+      </a>
+    </div>
+
+    <div class="section-head">
+      <div>
         <h2>အသုံးပြုမည့် နေရာအလိုက် ရွေးချယ်ရန်</h2>
         <p>အိမ်သုံး၊ ဆိုင်သုံးမှ စက်ရုံသုံးအထိ သင့်တော်သည့် kVA အမျိုးအစားများ</p>
       </div>

@@ -195,7 +195,7 @@ include __DIR__ . '/../includes/header.php';
         <div class="field">
           <label>အရောင်း/အငှား အမျိုးအစား</label>
           <select name="listing_type">
-            <?php foreach (['ရောင်း / ငှား', 'ရောင်းရန်', 'ငှားရန်'] as $lt): ?>
+            <?php foreach (['ရောင်း / ငှား', 'ရောင်းရန်', 'ငှားရန်', 'ရောင်းချလိုသော'] as $lt): ?>
               <option value="<?= h($lt) ?>" <?= ($g['listing_type'] ?? 'ရောင်း / ငှား') === $lt ? 'selected' : '' ?>><?= h($lt) ?></option>
             <?php endforeach; ?>
           </select>

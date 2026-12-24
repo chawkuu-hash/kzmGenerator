@@ -13,7 +13,7 @@
 - `GET /api/home.php`  
   Returns `stats`, `categories` (`home`, `biz`, `ind`), `featured` generators (with absolute `image_url`), and `contact` info.
 - `GET /api/generators.php`  
-  Query params: `q`, `brand`, `range` (`home|biz|ind`), `status` (`In Stock|Rented|Sold|Consignment`), `phase`, `page` (default `1`), `limit` (default `20`, max `50`).  
+  Query params: `q`, `type` (`sale|rent|want_to_sell`), `brand`, `range` (`home|biz|ind`), `status` (`In Stock|Rented|Sold|Consignment`), `phase`, `page` (default `1`), `limit` (default `20`, max `50`).  
   Returns `total`, `page`, `total_pages`, `brands`, and `items`.
 - `GET /api/generator_detail.php?id={id}`  
   Returns full `generator` specs, `load_capacities` (`aircon`, `motor`), `appliances` array, `gallery` (list of absolute image URLs), `is_favorite`, and `related` generators.

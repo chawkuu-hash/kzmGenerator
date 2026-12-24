@@ -36,10 +36,10 @@ $authUser = current_user();
 
       <nav class="site-nav" id="siteNav">
         <a href="<?= h(url('index.php')) ?>" class="<?= $activePage === 'home' ? 'active' : '' ?>">ပင်မ</a>
-        <a href="<?= h(url('generators.php')) ?>" class="<?= $activePage === 'generators' ? 'active' : '' ?>">မီးစက်များ</a>
+        <a href="<?= h(url('generators.php?type=sale')) ?>" class="<?= $activePage === 'sale_gen' ? 'active' : '' ?>">ရောင်းရန်</a>
+        <a href="<?= h(url('generators.php?type=rent')) ?>" class="<?= $activePage === 'rent_gen' ? 'active' : '' ?>">ငှားရန်</a>
+        <a href="<?= h(url('generators.php?type=want_to_sell')) ?>" class="<?= $activePage === 'sell_gen' ? 'active' : '' ?>">ရောင်းချလိုသော</a>
         <a href="<?= h(url('calculator.php')) ?>" class="<?= $activePage === 'calculator' ? 'active' : '' ?>">kVA တွက်ရန်</a>
-        <a href="<?= h(url('generators.php?range=home')) ?>" class="<?= $activePage === 'home_gen' ? 'active' : '' ?>">အိမ်သုံး (3-15 kVA)</a>
-        <a href="<?= h(url('generators.php?range=biz')) ?>" class="<?= $activePage === 'biz_gen' ? 'active' : '' ?>">လုပ်ငန်းသုံး (20-30 kVA)</a>
         <a href="<?= h(url('contact.php')) ?>" class="<?= $activePage === 'contact' ? 'active' : '' ?>">ဆက်သွယ်ရန်</a>
         <?php if ($authUser): ?>
           <a href="<?= h(url('profile.php')) ?>" class="nav-user <?= $activePage === 'profile' ? 'active' : '' ?>">

@@ -14,6 +14,7 @@ if ($user) {
 $q      = trim($_GET['q'] ?? '');
 $brand  = trim($_GET['brand'] ?? '');
 $range  = trim($_GET['range'] ?? '');
+$type   = trim($_GET['type'] ?? '');
 $status = trim($_GET['status'] ?? '');
 $phase  = trim($_GET['phase'] ?? '');
 $page   = max(1, (int)($_GET['page'] ?? 1));
@@ -21,6 +22,14 @@ $limit  = min(50, max(1, (int)($_GET['limit'] ?? 20)));
 
 $where = [];
 $params = [];
+
+if ($type === 'sale') {
+    $where[] = "(listing_type IN ('ရောင်းရန်', 'ရောင်း / ငှား') OR listing_type IS NULL OR listing_type = '')";
+} elseif ($type === 'rent') {
+    $where[] = "(listing_type IN ('ငှားရန်', 'ရောင်း / ငှား') OR listing_type IS NULL OR listing_type = '')";
+} elseif ($type === 'want_to_sell') {
+    $where[] = "(listing_type = 'ရောင်းချလိုသော' OR status = 'Consignment')";
+}
 
 if ($q !== '') {
     $where[] = "(kzm_no LIKE ? OR gen_brand LIKE ? OR gen_model LIKE ? OR eng_brand LIKE ? OR eng_model LIKE ? OR rated_kva LIKE ? OR appliances LIKE ?)";

@@ -15,11 +15,10 @@
         <h4>ကဏ္ဍများ</h4>
         <ul class="footer-links">
           <li><a href="<?= h(url('index.php')) ?>">ပင်မစာမျက်နှာ</a></li>
-          <li><a href="<?= h(url('generators.php')) ?>">မီးစက်အားလုံး ကြည့်ရန်</a></li>
+          <li><a href="<?= h(url('generators.php?type=sale')) ?>">ရောင်းရန်မီးစက်များ</a></li>
+          <li><a href="<?= h(url('generators.php?type=rent')) ?>">ငှားရန်မီးစက်များ</a></li>
+          <li><a href="<?= h(url('generators.php?type=want_to_sell')) ?>">ရောင်းချလိုသော မီးစက်များ</a></li>
           <li><a href="<?= h(url('calculator.php')) ?>">kVA ဝန်အား တွက်ချက်ရန်</a></li>
-          <li><a href="<?= h(url('generators.php?range=home')) ?>">အိမ်သုံး (3 – 15 kVA)</a></li>
-          <li><a href="<?= h(url('generators.php?range=biz')) ?>">လုပ်ငန်းသုံး (20 – 30 kVA)</a></li>
-          <li><a href="<?= h(url('generators.php?range=ind')) ?>">စက်ရုံသုံး (40 – 100 kVA)</a></li>
         </ul>
       </div>
       <div>
