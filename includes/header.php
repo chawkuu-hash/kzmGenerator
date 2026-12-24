@@ -3,6 +3,8 @@ require_once __DIR__ . '/db.php';
 $pageTitle = $pageTitle ?? SITE_NAME . ' — ' . SITE_TAGLINE;
 $activePage = $activePage ?? 'home';
 $authUser = current_user();
+$isAdmin = is_admin();
+$isAnyLoggedIn = ($authUser !== null) || $isAdmin;
 ?>
 <!DOCTYPE html>
 <html lang="my">
@@ -60,14 +62,22 @@ $authUser = current_user();
                   <li><a class="dropdown-item py-2" href="<?= h(url('profile.php?tab=favorites')) ?>"><i class="bi bi-star me-2 text-warning"></i>သိမ်းဆည်းထားသော မီးစက်များ</a></li>
                   <li><a class="dropdown-item py-2" href="<?= h(url('profile.php?tab=inquiries')) ?>"><i class="bi bi-card-checklist me-2 text-success"></i>မေးမြန်းချက် မှတ်တမ်း</a></li>
                   <li><hr class="dropdown-divider"></li>
-                  <li><a class="dropdown-item py-2 text-danger" href="<?= h(url('logout.php')) ?>"><i class="bi bi-box-arrow-right me-2"></i>ထွက်ရန်</a></li>
+                  <li><a class="dropdown-item py-2 text-danger" href="<?= h(url('logout.php')) ?>"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
                 </ul>
               </div>
+            <?php endif; ?>
+
+            <?php if ($isAdmin): ?>
+              <a href="<?= h(url('admin/index.php')) ?>" class="nav-admin <?= $activePage === 'admin' ? 'active' : '' ?>"><i class="bi bi-shield-lock"></i> Admin</a>
+            <?php endif; ?>
+
+            <?php if ($isAnyLoggedIn): ?>
+              <a href="<?= h(url($authUser ? 'logout.php' : 'admin/logout.php')) ?>" class="nav-logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
             <?php else: ?>
               <a href="<?= h(url('login.php')) ?>" class="nav-box-outline <?= $activePage === 'login' ? 'active' : '' ?>"><i class="bi bi-box-arrow-in-right"></i> ဝင်ရန်</a>
               <a href="<?= h(url('signup.php')) ?>" class="nav-signup <?= $activePage === 'signup' ? 'active' : '' ?>"><i class="bi bi-person-plus-fill"></i> အကောင့်ဖွင့်</a>
+              <a href="<?= h(url('admin/index.php')) ?>" class="nav-admin <?= $activePage === 'admin' ? 'active' : '' ?>"><i class="bi bi-shield-lock"></i> Admin</a>
             <?php endif; ?>
-            <a href="<?= h(url('admin/index.php')) ?>" class="nav-admin <?= $activePage === 'admin' ? 'active' : '' ?>"><i class="bi bi-shield-lock"></i> Admin</a>
           </div>
         </div>
       </div>
@@ -126,12 +136,17 @@ $authUser = current_user();
       <div class="d-grid gap-2">
         <?php if ($authUser): ?>
           <a href="<?= h(url('profile.php')) ?>" class="btn btn-primary"><i class="bi bi-person-circle me-1"></i> <?= h($authUser['full_name']) ?> (Profile)</a>
-          <a href="<?= h(url('logout.php')) ?>" class="btn btn-outline-light"><i class="bi bi-box-arrow-right me-1"></i> ထွက်ရန်</a>
+        <?php endif; ?>
+        <?php if ($isAdmin): ?>
+          <a href="<?= h(url('admin/index.php')) ?>" class="btn btn-outline-warning"><i class="bi bi-shield-lock me-1"></i> Admin Dashboard</a>
+        <?php endif; ?>
+        <?php if ($isAnyLoggedIn): ?>
+          <a href="<?= h(url($authUser ? 'logout.php' : 'admin/logout.php')) ?>" class="btn btn-danger"><i class="bi bi-box-arrow-right me-1"></i> Logout</a>
         <?php else: ?>
           <a href="<?= h(url('signup.php')) ?>" class="btn btn-primary"><i class="bi bi-person-plus-fill me-1"></i> အကောင့်အသစ် ဖွင့်ရန်</a>
           <a href="<?= h(url('login.php')) ?>" class="btn btn-outline-light"><i class="bi bi-box-arrow-in-right me-1"></i> အကောင့်ဝင်ရန်</a>
+          <a href="<?= h(url('admin/index.php')) ?>" class="btn btn-outline-warning"><i class="bi bi-shield-lock me-1"></i> Admin Dashboard</a>
         <?php endif; ?>
-        <a href="<?= h(url('admin/index.php')) ?>" class="btn btn-outline-warning"><i class="bi bi-shield-lock me-1"></i> Admin Dashboard</a>
       </div>
     </div>
   </div>

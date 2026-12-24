@@ -42,11 +42,15 @@
         <div class="d-flex gap-3 flex-wrap">
           <?php if (is_logged_in()): ?>
             <a href="<?= h(url('profile.php')) ?>" class="text-light text-opacity-75">My Profile</a>
+            <a href="<?= h(url('logout.php')) ?>" class="text-danger">Logout</a>
+          <?php elseif (is_admin()): ?>
+            <a href="<?= h(url('admin/index.php')) ?>" class="text-warning">Admin Panel</a>
+            <a href="<?= h(url('admin/logout.php')) ?>" class="text-danger">Logout</a>
           <?php else: ?>
             <a href="<?= h(url('login.php')) ?>" class="text-light text-opacity-75">Login</a>
             <a href="<?= h(url('signup.php')) ?>" class="text-light text-opacity-75">Sign Up</a>
+            <a href="<?= h(url('admin/index.php')) ?>" class="text-warning">Admin Panel</a>
           <?php endif; ?>
-          <a href="<?= h(url('admin/index.php')) ?>" class="text-warning">Admin Panel</a>
         </div>
       </div>
     </div>
