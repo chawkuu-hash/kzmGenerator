@@ -35,22 +35,26 @@ $authUser = current_user();
       </button>
 
       <nav class="site-nav" id="siteNav">
-        <a href="<?= h(url('index.php')) ?>" class="<?= $activePage === 'home' ? 'active' : '' ?>">ပင်မ</a>
-        <a href="<?= h(url('generators.php?type=sale')) ?>" class="<?= $activePage === 'sale_gen' ? 'active' : '' ?>">ရောင်းရန်</a>
-        <a href="<?= h(url('generators.php?type=rent')) ?>" class="<?= $activePage === 'rent_gen' ? 'active' : '' ?>">ငှားရန်</a>
-        <a href="<?= h(url('generators.php?type=want_to_sell')) ?>" class="<?= $activePage === 'sell_gen' ? 'active' : '' ?>">ရောင်းချလိုသော</a>
-        <a href="<?= h(url('calculator.php')) ?>" class="<?= $activePage === 'calculator' ? 'active' : '' ?>">kVA တွက်ရန်</a>
-        <a href="<?= h(url('contact.php')) ?>" class="<?= $activePage === 'contact' ? 'active' : '' ?>">ဆက်သွယ်ရန်</a>
-        <?php if ($authUser): ?>
-          <a href="<?= h(url('profile.php')) ?>" class="nav-user <?= $activePage === 'profile' ? 'active' : '' ?>">
-            <span class="nav-avatar" style="background:<?= h($authUser['avatar_color'] ?: '#f59e0b') ?>;"><?= h(user_initials($authUser['full_name'])) ?></span>
-            <span><?= h($authUser['full_name']) ?></span>
-          </a>
-        <?php else: ?>
-          <a href="<?= h(url('login.php')) ?>" class="<?= $activePage === 'login' ? 'active' : '' ?>">ဝင်ရန်</a>
-          <a href="<?= h(url('signup.php')) ?>" class="nav-signup <?= $activePage === 'signup' ? 'active' : '' ?>">အကောင့်ဖွင့်ရန်</a>
-        <?php endif; ?>
-        <a href="<?= h(url('admin/index.php')) ?>" class="nav-admin <?= $activePage === 'admin' ? 'active' : '' ?>">Admin</a>
+        <div class="nav-menu-box">
+          <a href="<?= h(url('index.php')) ?>" class="<?= $activePage === 'home' ? 'active' : '' ?>">🏠 ပင်မ</a>
+          <a href="<?= h(url('generators.php?type=sale')) ?>" class="<?= $activePage === 'sale_gen' ? 'active' : '' ?>">💰 ရောင်းရန်</a>
+          <a href="<?= h(url('generators.php?type=rent')) ?>" class="<?= $activePage === 'rent_gen' ? 'active' : '' ?>">📅 ငှားရန်</a>
+          <a href="<?= h(url('generators.php?type=want_to_sell')) ?>" class="<?= $activePage === 'sell_gen' ? 'active' : '' ?>">🔄 ရောင်းချလိုသော</a>
+          <a href="<?= h(url('calculator.php')) ?>" class="<?= $activePage === 'calculator' ? 'active' : '' ?>">⚡ kVA တွက်ရန်</a>
+          <a href="<?= h(url('contact.php')) ?>" class="<?= $activePage === 'contact' ? 'active' : '' ?>">📞 ဆက်သွယ်ရန်</a>
+        </div>
+        <div class="nav-actions-box">
+          <?php if ($authUser): ?>
+            <a href="<?= h(url('profile.php')) ?>" class="nav-user <?= $activePage === 'profile' ? 'active' : '' ?>">
+              <span class="nav-avatar" style="background:<?= h($authUser['avatar_color'] ?: '#f59e0b') ?>;"><?= h(user_initials($authUser['full_name'])) ?></span>
+              <span><?= h($authUser['full_name']) ?></span>
+            </a>
+          <?php else: ?>
+            <a href="<?= h(url('login.php')) ?>" class="nav-box-outline <?= $activePage === 'login' ? 'active' : '' ?>">🔑 ဝင်ရန်</a>
+            <a href="<?= h(url('signup.php')) ?>" class="nav-signup <?= $activePage === 'signup' ? 'active' : '' ?>">✨ အကောင့်ဖွင့်ရန်</a>
+          <?php endif; ?>
+          <a href="<?= h(url('admin/index.php')) ?>" class="nav-admin <?= $activePage === 'admin' ? 'active' : '' ?>">⚙️ Admin</a>
+        </div>
       </nav>
     </div>
   </header>

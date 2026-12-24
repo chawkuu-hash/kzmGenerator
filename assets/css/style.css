@@ -820,3 +820,132 @@ img { max-width: 100%; display: block; }
   .calc-grid { grid-template-columns: 1fr; }
   .calc-inputs { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* =========================================================
+   Boxed Menu Organization & Elevated UI/UX Polish
+   ========================================================= */
+
+.nav-wrap { gap: 14px; }
+.site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1;
+}
+.nav-menu-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 4px;
+  flex-wrap: wrap;
+}
+.nav-menu-box a {
+  padding: 7px 11px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.12s;
+}
+.nav-menu-box a:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.nav-menu-box a.active {
+  background: var(--amber);
+  color: #0f172a;
+  border-color: var(--amber);
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.3);
+}
+
+.nav-actions-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.nav-actions-box a {
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nav-box-outline {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+}
+.nav-box-outline:hover, .nav-box-outline.active {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Elevated UI/UX Card & Input Micro-interactions */
+.gen-card, .cat-card, .service-card, .kpi-card {
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s, border-color 0.22s;
+}
+.gen-card:hover, .cat-card:hover, .service-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: rgba(245, 158, 11, 0.55);
+}
+.gen-media img {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gen-card:hover .gen-media img {
+  transform: scale(1.04);
+}
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1120px) {
+  .nav-toggle { display: flex; }
+  .site-nav {
+    display: none;
+    position: absolute;
+    top: 68px;
+    left: 0;
+    right: 0;
+    background: rgba(15, 37, 64, 0.98);
+    backdrop-filter: blur(12px);
+    padding: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+  }
+  .site-nav.open { display: flex; }
+  .nav-menu-box {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+  .nav-menu-box a {
+    text-align: center;
+    padding: 10px 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .nav-actions-box {
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .nav-actions-box a { text-align: center; justify-content: center; }
+}
+@media (max-width: 520px) {
+  .nav-actions-box { grid-template-columns: 1fr; }
+}
