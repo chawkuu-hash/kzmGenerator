@@ -22,8 +22,11 @@ $ogImage = $ogImage ?? full_url($defaultOgRel);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= h($pageTitle) ?></title>
   <meta name="description" content="<?= h(SITE_DESC) ?>">
-  <link rel="icon" type="image/png" sizes="64x64" href="<?= h(url('assets/images/favicon.png')) ?>?v=2">
-  <link rel="apple-touch-icon" sizes="180x180" href="<?= h(url('assets/images/apple-touch-icon.png')) ?>?v=2">
+  <meta name="theme-color" content="#0b1f3a">
+  <link rel="icon" href="<?= h(url('favicon.ico')) ?>?v=3" sizes="any">
+  <link rel="icon" type="image/png" sizes="64x64" href="<?= h(url('assets/images/favicon.png')) ?>?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="<?= h(url('assets/images/apple-touch-icon.png')) ?>?v=3">
+  <link rel="manifest" href="<?= h(url('manifest.php')) ?>">
   <link rel="canonical" href="<?= h($ogUrl) ?>">
   <meta property="og:title" content="<?= h($pageTitle) ?>">
   <meta property="og:description" content="<?= h(SITE_DESC) ?>">
@@ -44,8 +47,8 @@ $ogImage = $ogImage ?? full_url($defaultOgRel);
       <div class="container">
         <a href="<?= h(url('index.php')) ?>" class="navbar-brand brand m-0 p-0" aria-label="<?= h(SITE_NAME) ?>">
           <picture>
-            <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>" type="image/webp">
-            <img src="<?= h(url('assets/images/logo-dark.png')) ?>" alt="<?= h(SITE_NAME) ?> Logo" class="brand-logo-img" width="176" height="44">
+            <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>?v=3" type="image/webp">
+            <img src="<?= h(url('assets/images/logo-dark.png')) ?>?v=3" alt="<?= h(SITE_NAME) ?> Logo" class="brand-logo-img" width="176" height="44">
           </picture>
         </a>
 
@@ -103,8 +106,8 @@ $ogImage = $ogImage ?? full_url($defaultOgRel);
     <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
       <div class="d-flex align-items-center gap-2" id="mobileNavLabel">
         <picture>
-          <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>" type="image/webp">
-          <img src="<?= h(url('assets/images/logo-dark.png')) ?>" alt="<?= h(SITE_NAME) ?>" style="height:36px;width:auto;">
+          <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>?v=3" type="image/webp">
+          <img src="<?= h(url('assets/images/logo-dark.png')) ?>?v=3" alt="<?= h(SITE_NAME) ?>" style="height:36px;width:auto;">
         </picture>
       </div>
       <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>

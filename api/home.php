@@ -61,6 +61,7 @@ api_json([
         'logo_url'      => api_abs_url('assets/images/logo.png'),
         'logo_dark_url' => api_abs_url('assets/images/logo-dark.png'),
         'logo_mark_url' => api_abs_url('assets/images/logo-mark.png'),
+        'app_icon_url'  => api_abs_url('assets/images/icon-512.png'),
         'phone'         => CONTACT_PHONE,
         'phone_2'       => CONTACT_PHONE_2,
         'viber'         => CONTACT_VIBER,

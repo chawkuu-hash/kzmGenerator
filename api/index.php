@@ -8,7 +8,8 @@ api_json([
     'logo_url'      => api_abs_url('assets/images/logo.png'),
     'logo_dark_url' => api_abs_url('assets/images/logo-dark.png'),
     'logo_mark_url' => api_abs_url('assets/images/logo-mark.png'),
-    'version'       => '1.2.1',
+    'app_icon_url'  => api_abs_url('assets/images/icon-512.png'),
+    'version'       => '1.2.2',
     'base_url' => api_base_url() . '/api',
     'endpoints' => [
         'GET  /api/home.php'                       => 'Home stats, listing_categories (with counts), featured generators, contact info',

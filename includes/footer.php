@@ -6,8 +6,8 @@
           <div class="footer-brand flex-column align-items-start gap-2">
             <a href="<?= h(url('index.php')) ?>" aria-label="<?= h(SITE_NAME) ?>">
               <picture>
-                <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>" type="image/webp">
-                <img src="<?= h(url('assets/images/logo-dark.png')) ?>" alt="<?= h(SITE_NAME) ?> Logo" class="footer-logo-img" width="208" height="52">
+                <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>?v=3" type="image/webp">
+                <img src="<?= h(url('assets/images/logo-dark.png')) ?>?v=3" alt="<?= h(SITE_NAME) ?> Logo" class="footer-logo-img" width="208" height="52">
               </picture>
             </a>
             <div class="text-warning small fw-semibold"><?= h(SITE_NAME) ?> — <?= h(SITE_TAGLINE) ?></div>
