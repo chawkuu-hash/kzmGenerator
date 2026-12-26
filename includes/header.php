@@ -5,6 +5,15 @@ $activePage = $activePage ?? 'home';
 $authUser = current_user();
 $isAdmin = is_admin();
 $isAnyLoggedIn = ($authUser !== null) || $isAdmin;
+
+$isHttpsReq = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+$reqSchemeHost = ($isHttpsReq ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+$ogUrl = $ogUrl ?? ($reqSchemeHost . ($_SERVER['REQUEST_URI'] ?? url('index.php')));
+$defaultOgRel = file_exists(__DIR__ . '/../assets/images/og-cover.jpg')
+    ? 'assets/images/og-cover.jpg'
+    : 'assets/images/generators/gen_2.jpg';
+$ogImage = $ogImage ?? full_url($defaultOgRel);
 ?>
 <!DOCTYPE html>
 <html lang="my">
@@ -13,15 +22,20 @@ $isAnyLoggedIn = ($authUser !== null) || $isAdmin;
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= h($pageTitle) ?></title>
   <meta name="description" content="<?= h(SITE_DESC) ?>">
+  <link rel="icon" type="image/svg+xml" href="<?= h(url('assets/images/favicon.svg')) ?>">
+  <link rel="canonical" href="<?= h($ogUrl) ?>">
   <meta property="og:title" content="<?= h($pageTitle) ?>">
   <meta property="og:description" content="<?= h(SITE_DESC) ?>">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="<?= h($ogUrl) ?>">
+  <meta property="og:image" content="<?= h($ogImage) ?>">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
-  <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>?v=5.3">
+  <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>?v=5.4">
 </head>
 <body>
   <header class="site-header sticky-top">

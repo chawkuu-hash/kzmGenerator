@@ -154,4 +154,61 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   });
+
+  // Separate Sale Form / Rental Form tab switchers (Contact & Detail pages)
+  function activateFormTab(targetId) {
+    const pane = document.getElementById(targetId);
+    if (!pane) return;
+    const container = pane.parentElement;
+    if (!container) return;
+    container.querySelectorAll('.kzm-form-pane').forEach((p) => {
+      p.classList.toggle('active', p.id === targetId);
+    });
+    container.querySelectorAll('.kzm-form-tab[data-form-target]').forEach((t) => {
+      t.classList.toggle('active', t.getAttribute('data-form-target') === targetId);
+    });
+  }
+
+  document.querySelectorAll('.kzm-form-tab[data-form-target]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const targetId = tab.getAttribute('data-form-target');
+      if (targetId) activateFormTab(targetId);
+    });
+  });
+
+  // Detail page top CTA buttons jumping directly to Sale Form or Rental Form
+  document.querySelectorAll('.jump-inquiry-tab[data-open-form]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-open-form');
+      if (targetId) activateFormTab(targetId);
+    });
+  });
+
+  // Admin Generator Edit Form: Separate Sale Form vs Rental Form switcher
+  const adminSwitcher = document.getElementById('adminListingSwitcher');
+  if (adminSwitcher) {
+    const listingInput = document.getElementById('listingTypeInput');
+    const listingBadge = document.getElementById('listingTypeBadge');
+    const saleSection = document.getElementById('adminSaleSection');
+    const rentSection = document.getElementById('adminRentSection');
+    const statusSelect = document.getElementById('statusSelect');
+
+    adminSwitcher.querySelectorAll('[data-listing-val]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-listing-val') || 'ရောင်း / ငှား';
+        adminSwitcher.querySelectorAll('[data-listing-val]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (listingInput) listingInput.value = val;
+        if (listingBadge) listingBadge.value = val;
+
+        const showSale = val !== 'ငှားရန်';
+        const showRent = val === 'ငှားရန်' || val === 'ရောင်း / ငှား';
+        if (saleSection) saleSection.style.display = showSale ? '' : 'none';
+        if (rentSection) rentSection.style.display = showRent ? '' : 'none';
+        if (statusSelect && val === 'ရောင်းချလိုသော') {
+          statusSelect.value = 'Consignment';
+        }
+      });
+    });
+  }
 });

@@ -34,6 +34,19 @@ if ($genId <= 0) {
 }
 
 $pdo = db();
+$gChk = $pdo->prepare("SELECT id FROM generators WHERE id = ?");
+$gChk->execute([$genId]);
+if (!$gChk->fetchColumn()) {
+    if ($wantsJson) {
+        http_response_code(404);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'error' => 'Generator not found']);
+        exit;
+    }
+    header('Location: ' . url('generators.php'));
+    exit;
+}
+
 $chk = $pdo->prepare("SELECT id FROM user_favorites WHERE user_id = ? AND generator_id = ?");
 $chk->execute([(int)$user['id'], $genId]);
 $existing = $chk->fetchColumn();

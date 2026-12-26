@@ -151,21 +151,21 @@ include __DIR__ . '/includes/header.php';
       <div class="col-md-4">
         <a href="<?= h(url('generators.php?range=home')) ?>" class="cat-card">
           <div class="cat-icon"><i class="bi bi-house-door-fill"></i></div>
-          <h3>အိမ်သုံး / ဆိုင်သုံး (3 – 15 kVA)</h3>
+          <h3>အိမ်သုံး / ဆိုင်သုံး (3 – 16 kVA)</h3>
           <p>Honda, Yanmar, Shindaiwa, Perkins 13kVA စသည့် ဆီစားသက်သာပြီး အသံတိတ် မီးစက်များ</p>
         </a>
       </div>
       <div class="col-md-4">
         <a href="<?= h(url('generators.php?range=biz')) ?>" class="cat-card">
           <div class="cat-icon"><i class="bi bi-building-fill"></i></div>
-          <h3>လုပ်ငန်းသုံး / ရုံးသုံး (20 – 30 kVA)</h3>
+          <h3>လုပ်ငန်းသုံး / ရုံးသုံး (17 – 35 kVA)</h3>
           <p>Cummins, Denyo, Airman, ISUZU, Perkins စသည့် Aircon နှင့် Motor များစွာ ဆွဲနိုင်သည့် မီးစက်များ</p>
         </a>
       </div>
       <div class="col-md-4">
         <a href="<?= h(url('generators.php?range=ind')) ?>" class="cat-card">
           <div class="cat-icon"><i class="bi bi-buildings-fill"></i></div>
-          <h3>စက်ရုံသုံး / ဟိုတယ်သုံး (40 – 100 kVA)</h3>
+          <h3>စက်ရုံသုံး / ဟိုတယ်သုံး (36 – 100+ kVA)</h3>
           <p>Cummins 100kVA, Kohler 60kVA, PowerLink 60kVA, Denyo 45LS, Nippon Sharyo 45kVA</p>
         </a>
       </div>
@@ -240,7 +240,8 @@ include __DIR__ . '/includes/header.php';
       </div>
       <div class="d-flex gap-2 flex-wrap">
         <a href="<?= h(url('calculator.php')) ?>" class="btn btn-primary"><i class="bi bi-calculator"></i> kVA တွက်ချက်မည်</a>
-        <a href="<?= h(url('contact.php')) ?>" class="btn btn-outline-light"><i class="bi bi-telephone"></i> ဆက်သွယ်မေးမြန်းပါ</a>
+        <a href="<?= h(url('contact.php?form=sale')) ?>" class="btn btn-outline-light"><i class="bi bi-bag-check"></i> အရောင်း Form</a>
+        <a href="<?= h(url('contact.php?form=rent')) ?>" class="btn btn-outline-light"><i class="bi bi-calendar2-check"></i> အငှား Form</a>
       </div>
     </div>
   </div>

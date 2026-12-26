@@ -15,9 +15,10 @@ $q      = trim($_GET['q'] ?? '');
 $brand  = trim($_GET['brand'] ?? '');
 $range  = trim($_GET['range'] ?? '');
 $type   = trim($_GET['type'] ?? '');
-$status = trim($_GET['status'] ?? '');
-$phase  = trim($_GET['phase'] ?? '');
-$page   = max(1, (int)($_GET['page'] ?? 1));
+$status    = trim($_GET['status'] ?? '');
+$phase     = trim($_GET['phase'] ?? '');
+$photoOnly = !empty($_GET['photo']);
+$page      = max(1, (int)($_GET['page'] ?? 1));
 $limit  = min(50, max(1, (int)($_GET['limit'] ?? 20)));
 
 $where = [];
@@ -48,6 +49,9 @@ if ($phase !== '') {
     $where[] = "phase_type LIKE ?";
     $params[] = '%' . $phase . '%';
 }
+if ($photoOnly) {
+    $where[] = "image_path IS NOT NULL AND image_path != ''";
+}
 
 $sql = "SELECT * FROM generators" . ($where ? " WHERE " . implode(" AND ", $where) : "") . " ORDER BY id DESC";
 $stmt = db()->prepare($sql);
@@ -59,8 +63,8 @@ if ($range !== '') {
     $rows = array_values(array_filter($rows, function ($g) use ($range) {
         $kva = parse_kva($g['rated_kva'] ?? '');
         return match ($range) {
-            'home'  => $kva > 0 && $kva <= 15,
-            'biz'   => $kva > 15 && $kva <= 35,
+            'home'  => $kva > 0 && $kva <= 16,
+            'biz'   => $kva > 16 && $kva <= 35,
             'ind'   => $kva > 35,
             default => true,
         };

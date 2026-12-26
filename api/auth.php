@@ -49,9 +49,9 @@ if ($action === 'signup') {
 
     $ins = $pdo->prepare("
         INSERT INTO users (full_name, phone, email, password_hash, location, avatar_color, last_login_at)
-        VALUES (?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     ");
-    $ins->execute([$fullName, $phone, $email !== '' ? $email : null, $hash, $location !== '' ? $location : null, $avatarColor]);
+    $ins->execute([$fullName, $phone, $email !== '' ? $email : null, $hash, $location !== '' ? $location : null, $avatarColor, date('Y-m-d H:i:s')]);
     $userId = (int)$pdo->lastInsertId();
 
     $uStmt = $pdo->prepare("SELECT id, full_name, phone, email, location, bio, avatar_color, role, status, created_at, last_login_at FROM users WHERE id = ?");
@@ -87,7 +87,7 @@ if ($action === 'login') {
         api_error('သင့်အကောင့်ကို ယာယီပိတ်ထားပါသည်။', 403);
     }
 
-    $pdo->prepare("UPDATE users SET last_login_at = datetime('now', 'localtime') WHERE id = ?")->execute([(int)$user['id']]);
+    $pdo->prepare("UPDATE users SET last_login_at = ? WHERE id = ?")->execute([date('Y-m-d H:i:s'), (int)$user['id']]);
     unset($user['password_hash']);
     $token = api_create_token((int)$user['id'], false, $deviceName);
 

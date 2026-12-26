@@ -30,6 +30,13 @@ DirectoryIndex index.php
   Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
+# Dynamic XML Sitemap & Robots.txt (with full domain URL)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^sitemap\.xml$ sitemap.php [L]
+  RewriteRule ^robots\.txt$ robots.php [L]
+</IfModule>
+
 # Enable HTTPS redirect once SSL is active on Bluehost (uncomment below 3 lines)
 # <IfModule mod_rewrite.c>
 #   RewriteEngine On

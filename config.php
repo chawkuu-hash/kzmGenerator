@@ -36,7 +36,7 @@ define('ADMIN_PASSWORD_HASH', '$2y$10$/18yy7c.JFEQ5.IIooXcVuw6I6fOpm/e1c/YeNPy3C
 
 // Base URL auto-detection (works at https://yourdomain.com/ or /kzmweb/)
 $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
-$scriptDir = preg_replace('#/admin$#', '', $scriptDir);
+$scriptDir = preg_replace('#/(admin|api)$#', '', $scriptDir);
 if ($scriptDir === '/' || $scriptDir === '.' || $scriptDir === '\\') {
     $scriptDir = '';
 }

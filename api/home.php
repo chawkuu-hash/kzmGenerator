@@ -50,9 +50,9 @@ api_json([
         ['key' => 'want_to_sell', 'title' => 'ရောင်းချလိုသော မီးစက်များ', 'count' => $sellCount],
     ],
     'categories' => [
-        ['key' => 'home', 'title' => 'အိမ်သုံး / ဆိုင်သုံး', 'range' => '3 - 15 kVA'],
-        ['key' => 'biz',  'title' => 'လုပ်ငန်းသုံး / ရုံးသုံး', 'range' => '20 - 30 kVA'],
-        ['key' => 'ind',  'title' => 'စက်ရုံသုံး / ဟိုတယ်သုံး', 'range' => '40 - 100 kVA'],
+        ['key' => 'home', 'title' => 'အိမ်သုံး / ဆိုင်သုံး', 'range' => '3 - 16 kVA'],
+        ['key' => 'biz',  'title' => 'လုပ်ငန်းသုံး / ရုံးသုံး', 'range' => '17 - 35 kVA'],
+        ['key' => 'ind',  'title' => 'စက်ရုံသုံး / ဟိုတယ်သုံး', 'range' => '36 - 100+ kVA'],
     ],
     'featured' => $featured,
     'contact' => [

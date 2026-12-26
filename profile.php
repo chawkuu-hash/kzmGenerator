@@ -205,8 +205,26 @@ include __DIR__ . '/includes/header.php';
                       <?php if (!empty($inq['kzm_no'])): ?>
                         <div class="muted" style="font-size:0.8rem;">KZM - <?= h($inq['kzm_no']) ?></div>
                       <?php endif; ?>
+                      <?php if (!empty($inq['needed_kva']) && empty($inq['generator_id'])): ?>
+                        <div class="small fw-semibold"><?= h($inq['needed_kva']) ?></div>
+                      <?php endif; ?>
                     </td>
-                    <td><?= h(val($inq['message'], '-')) ?></td>
+                    <td>
+                      <?php if (!empty($inq['rental_duration']) || !empty($inq['rental_start_date']) || !empty($inq['budget_or_price'])): ?>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                          <?php if (!empty($inq['rental_duration'])): ?>
+                            <span class="badge badge-rented">⏱ <?= h($inq['rental_duration']) ?></span>
+                          <?php endif; ?>
+                          <?php if (!empty($inq['rental_start_date'])): ?>
+                            <span class="badge" style="background:#e2e8f0;color:#1e293b;">📅 <?= h($inq['rental_start_date']) ?></span>
+                          <?php endif; ?>
+                          <?php if (!empty($inq['budget_or_price'])): ?>
+                            <span class="badge badge-consign">💰 <?= h($inq['budget_or_price']) ?></span>
+                          <?php endif; ?>
+                        </div>
+                      <?php endif; ?>
+                      <?= h(val($inq['message'], '-')) ?>
+                    </td>
                     <td>
                       <?php
                         $st = $inq['status'] ?? 'New';

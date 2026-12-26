@@ -26,11 +26,20 @@ if ($method === 'POST') {
 
     $name = trim($in['customer_name'] ?? ($user['full_name'] ?? ''));
     $phone = trim($in['phone'] ?? ($user['phone'] ?? ''));
-    $type = trim($in['inquiry_type'] ?? 'ဝယ်ယူရန်');
+    $formKind = trim($in['form_kind'] ?? '');
+    $type = trim($in['inquiry_type'] ?? match ($formKind) {
+        'rent' => 'ငှားရမ်းရန်',
+        'sell' => 'ရောင်းချရန်',
+        default => 'ဝယ်ယူရန်',
+    });
     $location = trim($in['location'] ?? ($user['location'] ?? ''));
     $genId = isset($in['generator_id']) && (int)$in['generator_id'] > 0 ? (int)$in['generator_id'] : null;
     $kzmNo = trim($in['kzm_no'] ?? '');
     $message = trim($in['message'] ?? '');
+    $rentalStart = trim($in['rental_start_date'] ?? '');
+    $rentalDuration = trim($in['rental_duration'] ?? '');
+    $neededKva = trim($in['needed_kva'] ?? '');
+    $budgetOrPrice = trim($in['budget_or_price'] ?? '');
 
     if ($name === '' || $phone === '') {
         api_error('အမည်နှင့် ဖုန်းနံပါတ် ထည့်သွင်းပါ။', 422);
@@ -44,8 +53,10 @@ if ($method === 'POST') {
     }
 
     $stmt = $pdo->prepare("
-        INSERT INTO inquiries (generator_id, user_id, kzm_no, inquiry_type, customer_name, phone, location, message)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO inquiries (
+            generator_id, user_id, kzm_no, inquiry_type, customer_name, phone,
+            location, message, rental_start_date, rental_duration, needed_kva, budget_or_price
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ");
     $stmt->execute([
         $genId,
@@ -56,6 +67,10 @@ if ($method === 'POST') {
         $phone,
         $location !== '' ? $location : null,
         $message !== '' ? $message : null,
+        $rentalStart !== '' ? $rentalStart : null,
+        $rentalDuration !== '' ? $rentalDuration : null,
+        $neededKva !== '' ? $neededKva : null,
+        $budgetOrPrice !== '' ? $budgetOrPrice : null,
     ]);
 
     api_json([

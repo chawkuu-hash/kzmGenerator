@@ -62,6 +62,6 @@
   <div id="toastBox" class="toast-box" aria-live="polite"></div>
   <script>window.KZM_FAV_URL = <?= json_encode(url('favorite_toggle.php')) ?>;</script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-  <script src="<?= h(url('assets/js/main.js')) ?>?v=5.3"></script>
+  <script src="<?= h(url('assets/js/main.js')) ?>?v=5.4"></script>
 </body>
 </html>

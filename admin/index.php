@@ -5,11 +5,11 @@ require_admin();
 $pdo = db();
 $flash = '';
 
-// Handle generator delete
+// Handle generator delete (with disk image cleanup)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
     $delId = (int)$_POST['delete_id'];
-    $pdo->prepare("DELETE FROM generators WHERE id = ?")->execute([$delId]);
-    $flash = 'မီးစက်စာရင်းကို ဖျက်ပြီးပါပြီ။';
+    delete_generator_with_files($pdo, $delId);
+    $flash = 'မီးစက်စာရင်းနှင့် သက်ဆိုင်ရာ ပုံဖိုင်များကို ဖျက်ပြီးပါပြီ။';
 }
 
 // Handle quick generator status change
@@ -159,10 +159,12 @@ include __DIR__ . '/../includes/header.php';
       <h1>Admin Dashboard</h1>
       <p>မီးစက်စာရင်းများ၊ ဖောက်သည် မေးမြန်းချက်များနှင့် အသုံးပြုသူအကောင့်များ စီမံခန့်ခွဲမှု</p>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <a href="<?= h(url('admin/edit.php')) ?>" class="btn btn-primary">+ မီးစက်အသစ် ထည့်ရန်</a>
-      <a href="<?= h(url('admin/backup.php?type=excel_photos')) ?>" class="btn btn-outline-light">📊 Excel + Photo Backup</a>
-      <a href="<?= h(url('admin/backup.php?type=db')) ?>" class="btn btn-outline-light">💾 DB Backup</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="<?= h(url('admin/edit.php?mode=sale')) ?>" class="btn btn-primary"><i class="bi bi-bag-check-fill"></i> + အရောင်း Form</a>
+      <a href="<?= h(url('admin/edit.php?mode=rent')) ?>" class="btn btn-rent-submit"><i class="bi bi-calendar2-check-fill"></i> + အငှား Form</a>
+      <a href="<?= h(url('admin/edit.php')) ?>" class="btn btn-outline-light">+ ရောင်း/ငှား</a>
+      <a href="<?= h(url('admin/backup.php?type=excel_photos')) ?>" class="btn btn-outline-light">📊 Excel + Photo</a>
+      <a href="<?= h(url('admin/backup.php?type=db')) ?>" class="btn btn-outline-light">💾 DB</a>
       <a href="<?= h(url('admin/logout.php')) ?>" class="btn btn-outline-light">Logout</a>
     </div>
   </div>
@@ -396,11 +398,35 @@ include __DIR__ . '/../includes/header.php';
                 <?php foreach ($inquiries as $inq): ?>
                   <tr>
                     <td><?= h($inq['created_at']) ?></td>
-                    <td><?= h($inq['inquiry_type']) ?></td>
+                    <td>
+                      <span class="badge <?= $inq['inquiry_type'] === 'ငှားရမ်းရန်' ? 'badge-rented' : ($inq['inquiry_type'] === 'ရောင်းချရန်' ? 'badge-instock' : 'badge-consign') ?>">
+                        <?= h($inq['inquiry_type']) ?>
+                      </span>
+                    </td>
                     <td><strong><?= h($inq['customer_name']) ?></strong><br><span class="muted"><?= h($inq['phone']) ?></span></td>
-                    <td><?= h(val($inq['kzm_no'], '-')) ?></td>
+                    <td>
+                      <?= h(val($inq['kzm_no'], '-')) ?>
+                      <?php if (!empty($inq['needed_kva'])): ?>
+                        <div class="muted" style="font-size:0.78rem;"><?= h($inq['needed_kva']) ?></div>
+                      <?php endif; ?>
+                    </td>
                     <td><?= h(val($inq['location'], '-')) ?></td>
-                    <td><?= h(val($inq['message'], '-')) ?></td>
+                    <td>
+                      <?php if (!empty($inq['rental_duration']) || !empty($inq['rental_start_date']) || !empty($inq['budget_or_price'])): ?>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                          <?php if (!empty($inq['rental_duration'])): ?>
+                            <span class="badge badge-rented">⏱ <?= h($inq['rental_duration']) ?></span>
+                          <?php endif; ?>
+                          <?php if (!empty($inq['rental_start_date'])): ?>
+                            <span class="badge" style="background:#e2e8f0;color:#1e293b;">📅 စတင်ရက်: <?= h($inq['rental_start_date']) ?></span>
+                          <?php endif; ?>
+                          <?php if (!empty($inq['budget_or_price'])): ?>
+                            <span class="badge badge-consign">💰 <?= h($inq['budget_or_price']) ?></span>
+                          <?php endif; ?>
+                        </div>
+                      <?php endif; ?>
+                      <?= h(val($inq['message'], '-')) ?>
+                    </td>
                     <td>
                       <?php
                         $st = $inq['status'] ?? 'New';

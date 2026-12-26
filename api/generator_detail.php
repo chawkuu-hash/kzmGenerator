@@ -25,18 +25,22 @@ if ($user) {
     }
 }
 
-// Gallery URLs
+// Gallery URLs & structured items
 $gallery = [];
+$galleryItems = [];
 $coverUrl = api_abs_url($g['image_path'] ?? null);
 if ($coverUrl) {
     $gallery[] = $coverUrl;
 }
-$galStmt = $pdo->prepare("SELECT image_path FROM generator_images WHERE generator_id = ? ORDER BY id ASC");
+$galStmt = $pdo->prepare("SELECT id, image_path FROM generator_images WHERE generator_id = ? ORDER BY id ASC");
 $galStmt->execute([$id]);
-foreach ($galStmt->fetchAll(PDO::FETCH_COLUMN) as $gp) {
-    $u = api_abs_url($gp);
-    if ($u && !in_array($u, $gallery, true)) {
-        $gallery[] = $u;
+foreach ($galStmt->fetchAll() as $gr) {
+    $u = api_abs_url($gr['image_path'] ?? null);
+    if ($u) {
+        $galleryItems[] = ['id' => (int)$gr['id'], 'image_url' => $u];
+        if (!in_array($u, $gallery, true)) {
+            $gallery[] = $u;
+        }
     }
 }
 
@@ -100,7 +104,9 @@ $detail = array_merge($base, [
         ],
     ],
     'appliances'          => $appTags,
+    'notes'               => $g['notes'] ?? null,
     'gallery'             => $gallery,
+    'gallery_items'       => $galleryItems,
 ]);
 
 api_json([

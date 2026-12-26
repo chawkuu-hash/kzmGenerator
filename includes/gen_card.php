@@ -43,8 +43,24 @@ $isFav = is_favorite((int)$g['id']);
       <div><span>ဆီတိုင်ကီ</span><strong><?= h($fuel) ?></strong></div>
       <div><span>Start စနစ်</span><strong><?= h($ctrl) ?></strong></div>
     </div>
+    <?php
+      $cardPrice = val($g['price'] ?? '', '');
+      $cardRentDay = val($g['rental_rate_day'] ?? '', '');
+      $cardRentMonth = val($g['rental_rate_month'] ?? '', '');
+      $cardLt = val($g['listing_type'] ?? '', 'ရောင်း / ငှား');
+    ?>
+    <?php if ($cardPrice !== '-' || $cardRentDay !== '-' || $cardRentMonth !== '-'): ?>
+      <div class="gen-card-rates">
+        <?php if ($cardPrice !== '-' && $cardLt !== 'ငှားရန်'): ?>
+          <span class="rate-chip chip-sale"><i class="bi bi-tag-fill"></i> <?= h($cardPrice) ?></span>
+        <?php endif; ?>
+        <?php if (($cardRentDay !== '-' || $cardRentMonth !== '-') && !in_array($cardLt, ['ရောင်းရန်', 'ရောင်းချလိုသော'], true)): ?>
+          <span class="rate-chip chip-rent"><i class="bi bi-calendar2-week"></i> <?= h($cardRentDay !== '-' ? $cardRentDay : $cardRentMonth) ?></span>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
     <div class="gen-foot">
-      <span class="gen-type"><?= h(val($g['listing_type'], 'ရောင်း / ငှား')) ?></span>
+      <span class="gen-type"><?= h($cardLt) ?></span>
       <a href="<?= h(url('detail.php?id=' . (int)$g['id'])) ?>" class="btn btn-dark btn-sm">အသေးစိတ် <i class="bi bi-arrow-right"></i></a>
     </div>
   </div>

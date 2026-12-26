@@ -636,6 +636,245 @@ img { max-width: 100%; }
 .toast-item.show { opacity: 1; transform: translateY(0); }
 .toast-item.toast-error { background: var(--red); }
 
+/* Separate Sale Form & Rental Form UI + Pricing Cards + Pagination */
+.kzm-form-switcher {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.kzm-switcher-compact {
+  grid-template-columns: 1fr 1fr;
+}
+.kzm-form-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.kzm-form-tab:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+.kzm-form-tab.active {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(11, 31, 58, 0.2);
+}
+.kzm-form-tab.tab-sale.active {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0f172a;
+}
+.kzm-form-tab.tab-rent.active {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+}
+.kzm-form-tab.tab-sell.active {
+  background: linear-gradient(135deg, #059669, #047857);
+  color: #fff;
+}
+.kzm-form-pane {
+  display: none;
+  animation: kzmFadeIn 0.2s ease;
+}
+.kzm-form-pane.active {
+  display: block;
+}
+@keyframes kzmFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.form-pane-banner {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+}
+.banner-sale {
+  background: var(--amber-soft);
+  color: #78350f;
+  border-left: 4px solid var(--amber);
+}
+.banner-rent {
+  background: var(--blue-soft);
+  color: #1e3a8a;
+  border-left: 4px solid var(--blue);
+}
+.banner-sell {
+  background: var(--green-soft);
+  color: #064e3b;
+  border-left: 4px solid var(--green);
+}
+.btn-rent-submit {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff !important;
+  border: none;
+  font-weight: 700;
+}
+.btn-rent-submit:hover {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+.btn-sell-submit {
+  background: linear-gradient(135deg, #059669, #047857);
+  color: #fff !important;
+  border: none;
+  font-weight: 700;
+}
+.btn-sell-submit:hover {
+  background: linear-gradient(135deg, #047857, #065f46);
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+
+/* Detail Dual Pricing Boxes (Sale Price + Rental Rates) */
+.detail-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.detail-price-box {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.price-box-sale {
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border-color: #fde68a;
+}
+.price-box-rent {
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border-color: #bfdbfe;
+}
+.price-box-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.price-box-sale .price-box-label { color: #b45309; }
+.price-box-rent .price-box-label { color: #1d4ed8; }
+.price-box-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+.rent-rate-lines {
+  display: grid;
+  gap: 3px;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.rent-rate-lines span {
+  color: #475569;
+  font-size: 0.82rem;
+}
+.rent-rate-lines strong {
+  color: #1e3a8a;
+  font-weight: 800;
+}
+
+/* Generator Card Rate Chips */
+.gen-card-rates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.rate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.chip-sale {
+  background: var(--amber-soft);
+  color: #92400e;
+}
+.chip-rent {
+  background: var(--blue-soft);
+  color: #1e40af;
+}
+
+/* Admin Pricing Sections */
+.admin-pricing-section {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.admin-pricing-section.section-sale {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.admin-pricing-section.section-rent {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+/* Pagination */
+.kzm-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.page-numbers {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.page-btn, .page-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  transition: all 0.16s ease;
+}
+.page-btn:hover:not(.disabled), .page-num:hover:not(.active) {
+  border-color: var(--navy);
+  color: var(--navy);
+}
+.page-num.active {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+.page-btn.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 /* Responsive */
 @media (max-width: 991px) {
   .detail-top, .detail-grid, .contact-grid, .auth-shell, .calc-grid { grid-template-columns: 1fr; }

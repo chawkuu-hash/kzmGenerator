@@ -4,4 +4,5 @@ Disallow: /admin/
 Disallow: /data/
 Disallow: /includes/
 
-Sitemap: sitemap.php
+# Dynamic full Sitemap URL is served automatically via robots.php (.htaccess rewrite)
+Sitemap: https://kozawmggenerator.com/sitemap.xml

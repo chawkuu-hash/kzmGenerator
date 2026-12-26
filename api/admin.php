@@ -180,8 +180,57 @@ if ($action === 'generator_delete') {
     if ($method !== 'POST') api_error('POST required.', 405);
     $gid = (int)($in['id'] ?? 0);
     if ($gid <= 0) api_error('Invalid id.', 422);
-    $pdo->prepare("DELETE FROM generators WHERE id = ?")->execute([$gid]);
+    delete_generator_with_files($pdo, $gid);
     api_json(['ok' => true]);
+}
+
+/**
+ * Helper to save uploaded gallery photos (supports single or multi-file array).
+ */
+function api_save_gallery_uploads(PDO $pdo, int $genId): array
+{
+    $savedUrls = [];
+    if (empty($_FILES['gallery_photos']['name'])) {
+        return $savedUrls;
+    }
+    $uploadDir = __DIR__ . '/../assets/images/generators';
+    if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
+    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    $insGal = $pdo->prepare("INSERT INTO generator_images (generator_id, image_path) VALUES (?, ?)");
+
+    $names = (array)$_FILES['gallery_photos']['name'];
+    $tmps  = (array)$_FILES['gallery_photos']['tmp_name'];
+    $errs  = (array)$_FILES['gallery_photos']['error'];
+    $sizes = (array)$_FILES['gallery_photos']['size'];
+
+    foreach ($names as $idx => $origName) {
+        if (($errs[$idx] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) continue;
+        if (($sizes[$idx] ?? 0) > 5 * 1024 * 1024) continue;
+        $ext = strtolower(pathinfo((string)$origName, PATHINFO_EXTENSION));
+        $tmp = $tmps[$idx] ?? '';
+        $info = $tmp ? @getimagesize($tmp) : false;
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) || !$info || !in_array($info['mime'], $allowedMimes, true)) {
+            continue;
+        }
+        $gname = 'gal_' . $genId . '_' . time() . '_' . mt_rand(100, 999) . '.' . $ext;
+        if (move_uploaded_file($tmp, $uploadDir . '/' . $gname)) {
+            $rel = 'assets/images/generators/' . $gname;
+            $insGal->execute([$genId, $rel]);
+            $savedUrls[] = ['id' => (int)$pdo->lastInsertId(), 'image_url' => api_abs_url($rel)];
+        }
+    }
+    return $savedUrls;
+}
+
+if ($action === 'gallery_upload') {
+    if ($method !== 'POST') api_error('POST required.', 405);
+    $gid = (int)($in['generator_id'] ?? $in['id'] ?? 0);
+    if ($gid <= 0) api_error('Invalid generator_id.', 422);
+    $chk = $pdo->prepare("SELECT id FROM generators WHERE id = ?");
+    $chk->execute([$gid]);
+    if (!$chk->fetch()) api_error('Generator not found.', 404);
+    $uploaded = api_save_gallery_uploads($pdo, $gid);
+    api_json(['ok' => true, 'generator_id' => $gid, 'uploaded' => $uploaded]);
 }
 
 if ($action === 'generator_save') {
@@ -200,7 +249,7 @@ if ($action === 'generator_save') {
         'ctrl_start_up_type', 'ctrl_brand', 'ctrl_country_make', 'ctrl_model', 'ctrl_supply_voltage',
         'aircon_1hp', 'aircon_1_5hp', 'aircon_2hp', 'aircon_2_5hp', 'aircon_3hp',
         'motor_1hp', 'motor_1_5hp', 'motor_2hp', 'motor_2_5hp', 'motor_3hp',
-        'appliances', 'status', 'listing_type', 'rental_rate_day', 'rental_rate_month',
+        'appliances', 'notes', 'status', 'listing_type', 'rental_rate_day', 'rental_rate_month',
     ];
     $data = [];
     foreach ($fields as $f) {
@@ -215,29 +264,41 @@ if ($action === 'generator_save') {
     if (!empty($_FILES['photo']['name']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
         $ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
         $info = @getimagesize($_FILES['photo']['tmp_name']);
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) && $info) {
-            $uploadDir = __DIR__ . '/../assets/images/generators';
-            if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
-            $fname = 'upload_' . time() . '_' . mt_rand(100, 999) . '.' . $ext;
-            move_uploaded_file($_FILES['photo']['tmp_name'], $uploadDir . '/' . $fname);
-            $data['image_path'] = 'assets/images/generators/' . $fname;
-            $data['has_photo'] = 1;
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (($_FILES['photo']['size'] ?? 0) > 5 * 1024 * 1024) {
+            api_error('Photo size must not exceed 5MB.', 422);
         }
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true) || !$info || !in_array($info['mime'], $allowedMimes, true)) {
+            api_error('Only valid JPG, PNG, or WEBP images are allowed.', 422);
+        }
+        $uploadDir = __DIR__ . '/../assets/images/generators';
+        if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
+        $fname = 'upload_' . time() . '_' . mt_rand(100, 999) . '.' . $ext;
+        move_uploaded_file($_FILES['photo']['tmp_name'], $uploadDir . '/' . $fname);
+        $data['image_path'] = 'assets/images/generators/' . $fname;
+        $data['has_photo'] = 1;
     }
 
     if ($id > 0) {
-        if (empty($data)) api_error('No fields to update.', 422);
-        $sets = implode(', ', array_map(fn($k) => "{$k} = ?", array_keys($data)));
-        $pdo->prepare("UPDATE generators SET {$sets} WHERE id = ?")->execute([...array_values($data), $id]);
-        api_json(['ok' => true, 'id' => $id]);
+        if (empty($data) && empty($_FILES['gallery_photos']['name'])) {
+            api_error('No fields to update.', 422);
+        }
+        if (!empty($data)) {
+            $sets = implode(', ', array_map(fn($k) => "{$k} = ?", array_keys($data)));
+            $pdo->prepare("UPDATE generators SET {$sets} WHERE id = ?")->execute([...array_values($data), $id]);
+        }
+        $galleryUploaded = api_save_gallery_uploads($pdo, $id);
+        api_json(['ok' => true, 'id' => $id, 'gallery_uploaded' => $galleryUploaded]);
     } else {
-        $data['source_file'] = 'api_' . time() . '.xlsx';
+        $data['source_file'] = 'api_' . time() . '_' . mt_rand(100, 999) . '.xlsx';
         $data['status'] = $data['status'] ?? 'In Stock';
         $data['listing_type'] = $data['listing_type'] ?? 'ရောင်း / ငှား';
         $cols = implode(', ', array_keys($data));
         $phs = implode(', ', array_fill(0, count($data), '?'));
         $pdo->prepare("INSERT INTO generators ({$cols}) VALUES ({$phs})")->execute(array_values($data));
-        api_json(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+        $newId = (int)$pdo->lastInsertId();
+        $galleryUploaded = api_save_gallery_uploads($pdo, $newId);
+        api_json(['ok' => true, 'id' => $newId, 'gallery_uploaded' => $galleryUploaded], 201);
     }
 }
 

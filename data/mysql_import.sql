@@ -1,7 +1,11 @@
 -- Ko Zaw Mg Generator Website — MySQL / MariaDB Import (Bluehost phpMyAdmin)
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS `api_tokens`;
+DROP TABLE IF EXISTS `generator_images`;
+DROP TABLE IF EXISTS `user_favorites`;
 DROP TABLE IF EXISTS `inquiries`;
+DROP TABLE IF EXISTS `users`;
 DROP TABLE IF EXISTS `generator_load_capacities`;
 DROP TABLE IF EXISTS `generators`;
 CREATE TABLE `generators` (
@@ -79,15 +83,63 @@ CREATE TABLE `generator_load_capacities` (
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_load_gen` FOREIGN KEY (`generator_id`) REFERENCES `generators`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `users` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `full_name` VARCHAR(150) NOT NULL,
+  `phone` VARCHAR(80) NOT NULL UNIQUE,
+  `email` VARCHAR(150) NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `location` VARCHAR(200) NULL,
+  `bio` TEXT NULL,
+  `avatar_color` VARCHAR(30) NOT NULL DEFAULT '#f59e0b',
+  `role` VARCHAR(30) NOT NULL DEFAULT 'user',
+  `status` VARCHAR(30) NOT NULL DEFAULT 'active',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_login_at` DATETIME NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `user_favorites` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `generator_id` INT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_user_gen` (`user_id`, `generator_id`),
+  CONSTRAINT `fk_fav_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_fav_gen` FOREIGN KEY (`generator_id`) REFERENCES `generators`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `generator_images` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `generator_id` INT NOT NULL,
+  `image_path` VARCHAR(255) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_gal_gen` FOREIGN KEY (`generator_id`) REFERENCES `generators`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `api_tokens` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL DEFAULT 0,
+  `is_admin` TINYINT(1) NOT NULL DEFAULT 0,
+  `token` VARCHAR(128) NOT NULL UNIQUE,
+  `device_name` VARCHAR(120) NULL,
+  `expires_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `inquiries` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `generator_id` INT NULL,
+  `user_id` INT NULL,
   `kzm_no` VARCHAR(100) NULL,
   `inquiry_type` VARCHAR(80) NOT NULL DEFAULT 'ဝယ်ယူရန်',
   `customer_name` VARCHAR(150) NOT NULL,
   `phone` VARCHAR(80) NOT NULL,
   `location` VARCHAR(200) NULL,
   `message` TEXT NULL,
+  `rental_start_date` VARCHAR(50) NULL,
+  `rental_duration` VARCHAR(100) NULL,
+  `needed_kva` VARCHAR(120) NULL,
+  `budget_or_price` VARCHAR(120) NULL,
   `status` VARCHAR(40) NOT NULL DEFAULT 'New',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

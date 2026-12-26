@@ -18,6 +18,7 @@ function db(): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        migrate_schema_mysql($pdo);
         return $pdo;
     }
 
@@ -84,13 +85,22 @@ function migrate_schema(PDO $pdo): void
         )
     ");
 
-    // Add user_id to existing inquiries table if missing
+    // Add user_id & separate Sale/Rent structured fields to existing inquiries table if missing
     $inqCols = [];
     foreach ($pdo->query("PRAGMA table_info(inquiries)") as $row) {
         $inqCols[$row['name']] = true;
     }
-    if (!isset($inqCols['user_id'])) {
-        $pdo->exec("ALTER TABLE inquiries ADD COLUMN user_id INTEGER");
+    $inqAdditions = [
+        'user_id'           => 'INTEGER',
+        'rental_start_date' => 'TEXT',
+        'rental_duration'   => 'TEXT',
+        'needed_kva'        => 'TEXT',
+        'budget_or_price'   => 'TEXT',
+    ];
+    foreach ($inqAdditions as $iCol => $iDef) {
+        if (!isset($inqCols[$iCol])) {
+            $pdo->exec("ALTER TABLE inquiries ADD COLUMN {$iCol} {$iDef}");
+        }
     }
 
     // Create users table
@@ -160,6 +170,84 @@ function migrate_schema(PDO $pdo): void
                     $upd->execute([$candidate, $r['id']]);
                 }
             }
+        }
+    }
+}
+
+/**
+ * Ensure MySQL tables & columns exist when DB_DRIVER === 'mysql'.
+ */
+function migrate_schema_mysql(PDO $pdo): void
+{
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `users` (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `full_name` VARCHAR(150) NOT NULL,
+            `phone` VARCHAR(80) NOT NULL UNIQUE,
+            `email` VARCHAR(150) NULL,
+            `password_hash` VARCHAR(255) NOT NULL,
+            `location` VARCHAR(200) NULL,
+            `bio` TEXT NULL,
+            `avatar_color` VARCHAR(30) NOT NULL DEFAULT '#f59e0b',
+            `role` VARCHAR(30) NOT NULL DEFAULT 'user',
+            `status` VARCHAR(30) NOT NULL DEFAULT 'active',
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `last_login_at` DATETIME NULL,
+            PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `user_favorites` (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `user_id` INT NOT NULL,
+            `generator_id` INT NOT NULL,
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uq_user_gen` (`user_id`, `generator_id`),
+            CONSTRAINT `fk_fav_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+            CONSTRAINT `fk_fav_gen` FOREIGN KEY (`generator_id`) REFERENCES `generators`(`id`) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `generator_images` (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `generator_id` INT NOT NULL,
+            `image_path` VARCHAR(255) NOT NULL,
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            CONSTRAINT `fk_gal_gen` FOREIGN KEY (`generator_id`) REFERENCES `generators`(`id`) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `api_tokens` (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `user_id` INT NOT NULL DEFAULT 0,
+            `is_admin` TINYINT(1) NOT NULL DEFAULT 0,
+            `token` VARCHAR(128) NOT NULL UNIQUE,
+            `device_name` VARCHAR(120) NULL,
+            `expires_at` DATETIME NULL,
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $inqCols = [];
+    foreach ($pdo->query("SHOW COLUMNS FROM `inquiries`") as $row) {
+        $inqCols[$row['Field']] = true;
+    }
+    $mysqlInqCols = [
+        'user_id'           => 'INT NULL AFTER `generator_id`',
+        'rental_start_date' => 'VARCHAR(50) NULL',
+        'rental_duration'   => 'VARCHAR(100) NULL',
+        'needed_kva'        => 'VARCHAR(120) NULL',
+        'budget_or_price'   => 'VARCHAR(120) NULL',
+    ];
+    foreach ($mysqlInqCols as $col => $def) {
+        if (!isset($inqCols[$col])) {
+            $pdo->exec("ALTER TABLE `inquiries` ADD COLUMN `{$col}` {$def}");
         }
     }
 }
@@ -303,7 +391,67 @@ function login_user_session(array $user): void
         session_regenerate_id(true);
     }
     $_SESSION['kzm_user_id'] = (int)$user['id'];
-    db()->prepare("UPDATE users SET last_login_at = datetime('now', 'localtime') WHERE id = ?")->execute([(int)$user['id']]);
+    db()->prepare("UPDATE users SET last_login_at = ? WHERE id = ?")->execute([date('Y-m-d H:i:s'), (int)$user['id']]);
+}
+
+/** Build full absolute URL for SEO/OpenGraph/Sitemap */
+function full_url(string $path = ''): string
+{
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+    $scheme = $isHttps ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return $scheme . '://' . $host . url($path);
+}
+
+/** Delete a generator and safely clean up its cover & gallery image files from disk */
+function delete_generator_with_files(PDO $pdo, int $genId): bool
+{
+    if ($genId <= 0) {
+        return false;
+    }
+    $stmt = $pdo->prepare("SELECT image_path FROM generators WHERE id = ?");
+    $stmt->execute([$genId]);
+    $coverPath = $stmt->fetchColumn();
+    if ($coverPath === false) {
+        return false;
+    }
+
+    $galStmt = $pdo->prepare("SELECT image_path FROM generator_images WHERE generator_id = ?");
+    $galStmt->execute([$genId]);
+    $galleryPaths = $galStmt->fetchAll(PDO::FETCH_COLUMN);
+
+    $pdo->prepare("DELETE FROM generators WHERE id = ?")->execute([$genId]);
+    $pdo->prepare("DELETE FROM generator_images WHERE generator_id = ?")->execute([$genId]);
+
+    $rootDir = realpath(__DIR__ . '/..');
+    $safeUnlink = function (?string $relPath) use ($pdo, $rootDir): void {
+        if (!$relPath || !$rootDir) return;
+        $relPath = ltrim($relPath, '/');
+        if (!str_starts_with($relPath, 'assets/images/generators/')) return;
+        // Do not delete if another generator still references this file
+        $chk1 = $pdo->prepare("SELECT COUNT(*) FROM generators WHERE image_path = ?");
+        $chk1->execute([$relPath]);
+        $chk2 = $pdo->prepare("SELECT COUNT(*) FROM generator_images WHERE image_path = ?");
+        $chk2->execute([$relPath]);
+        if ((int)$chk1->fetchColumn() > 0 || (int)$chk2->fetchColumn() > 0) {
+            return;
+        }
+        $full = $rootDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relPath);
+        if (is_file($full)) {
+            @unlink($full);
+        }
+    };
+
+    if (is_string($coverPath) && $coverPath !== '') {
+        $safeUnlink($coverPath);
+    }
+    foreach ($galleryPaths as $gp) {
+        if (is_string($gp) && $gp !== '') {
+            $safeUnlink($gp);
+        }
+    }
+    return true;
 }
 
 /** Get initials from user name */

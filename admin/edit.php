@@ -6,6 +6,15 @@ $pdo = db();
 $id = (int)($_GET['id'] ?? 0);
 $editing = $id > 0;
 
+$modeParam = trim($_GET['mode'] ?? '');
+$initialListingType = match ($modeParam) {
+    'sale'    => 'ရောင်းရန်',
+    'rent'    => 'ငှားရန်',
+    'consign' => 'ရောင်းချလိုသော',
+    default   => 'ရောင်း / ငှား',
+};
+$initialStatus = $modeParam === 'consign' ? 'Consignment' : 'In Stock';
+
 $g = [
     'source_file' => 'manual_' . time() . '.xlsx',
     'kzm_no' => '', 'gen_brand' => '', 'gen_country_make' => '', 'gen_model' => '', 'gen_serial_no' => '',
@@ -20,7 +29,9 @@ $g = [
     'ctrl_start_up_type' => '', 'ctrl_brand' => '', 'ctrl_country_make' => '', 'ctrl_model' => '', 'ctrl_supply_voltage' => '',
     'aircon_1hp' => '', 'aircon_1_5hp' => '', 'aircon_2hp' => '', 'aircon_2_5hp' => '', 'aircon_3hp' => '',
     'motor_1hp' => '', 'motor_1_5hp' => '', 'motor_2hp' => '', 'motor_2_5hp' => '', 'motor_3hp' => '',
-    'appliances' => '', 'status' => 'In Stock', 'listing_type' => 'ရောင်း / ငှား',
+    'appliances' => '', 'notes' => '',
+    'status' => $initialStatus,
+    'listing_type' => $initialListingType,
     'rental_rate_day' => '', 'rental_rate_month' => '', 'image_path' => '',
 ];
 
@@ -33,6 +44,9 @@ if ($editing) {
         exit;
     }
     $g = array_merge($g, $found);
+    if ($modeParam !== '') {
+        $g['listing_type'] = $initialListingType;
+    }
 }
 
 $fields = [
@@ -48,7 +62,7 @@ $fields = [
     'ctrl_start_up_type', 'ctrl_brand', 'ctrl_country_make', 'ctrl_model', 'ctrl_supply_voltage',
     'aircon_1hp', 'aircon_1_5hp', 'aircon_2hp', 'aircon_2_5hp', 'aircon_3hp',
     'motor_1hp', 'motor_1_5hp', 'motor_2hp', 'motor_2_5hp', 'motor_3hp',
-    'appliances', 'status', 'listing_type', 'rental_rate_day', 'rental_rate_month',
+    'appliances', 'notes', 'status', 'listing_type', 'rental_rate_day', 'rental_rate_month',
 ];
 
 $error = '';
@@ -73,6 +87,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['delete_gallery_id'])
     $data = [];
     foreach ($fields as $f) {
         $data[$f] = trim($_POST[$f] ?? '');
+    }
+
+    if ($data['listing_type'] === 'ရောင်းရန်' || $data['listing_type'] === 'ရောင်းချလိုသော') {
+        $data['rental_rate_day'] = '';
+        $data['rental_rate_month'] = '';
+    } elseif ($data['listing_type'] === 'ငှားရန်') {
+        $data['price'] = '';
     }
 
     if ($data['gen_brand'] === '') {
@@ -149,6 +170,7 @@ if (!empty($_GET['saved'])) {
     $saved = true;
 }
 
+$curListingType = $g['listing_type'] ?: 'ရောင်း / ငှား';
 $pageTitle = ($editing ? 'မီးစက် ပြင်ဆင်ရန်' : 'မီးစက်အသစ် ထည့်ရန်') . ' — ' . SITE_NAME;
 $activePage = 'admin';
 $previewImg = gen_img_url($g);
@@ -164,8 +186,8 @@ include __DIR__ . '/../includes/header.php';
 <section class="page-banner">
   <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
     <div>
-      <h1><?= $editing ? 'မီးစက် ပြင်ဆင်ရန်' : 'မီးစက်အသစ် ထည့်ရန်' ?></h1>
-      <p><?= $editing ? h(gen_title($g) . ($g['kzm_no'] ? ' (KZM - ' . $g['kzm_no'] . ')' : '')) : 'အချက်အလက်အသစ်များ ဖြည့်သွင်းပြီး သိမ်းဆည်းပါ' ?></p>
+      <h1><?= $editing ? 'မီးစက် ပြင်ဆင်ရန်' : 'မီးစက်အသစ် ထည့်ရန် (အရောင်း / အငှား Form)' ?></h1>
+      <p><?= $editing ? h(gen_title($g) . ($g['kzm_no'] ? ' (KZM - ' . $g['kzm_no'] . ')' : '')) : 'အရောင်း Form သို့မဟုတ် အငှား Form အမျိုးအစား ရွေးချယ်ပြီး သိမ်းဆည်းပါ' ?></p>
     </div>
     <a href="<?= h(url('admin/index.php')) ?>" class="btn btn-outline-light">← Dashboard သို့</a>
   </div>
@@ -180,29 +202,76 @@ include __DIR__ . '/../includes/header.php';
       <div class="alert alert-error"><?= h($error) ?></div>
     <?php endif; ?>
 
-    <form method="post" enctype="multipart/form-data" class="panel">
+    <form method="post" enctype="multipart/form-data" class="panel" id="adminGeneratorForm">
+      <!-- Dedicated Admin Sale Form vs Rent Form Mode Selector -->
+      <div class="mb-4">
+        <label class="form-label fw-bold text-dark mb-2">Form အမျိုးအစား ရွေးချယ်ရန် (အရောင်း သီးသန့် / အငှား သီးသန့်)</label>
+        <div class="kzm-form-switcher" id="adminListingSwitcher">
+          <button type="button" class="kzm-form-tab tab-sale <?= $curListingType === 'ရောင်းရန်' ? 'active' : '' ?>" data-listing-val="ရောင်းရန်">
+            <i class="bi bi-bag-check-fill"></i><span>အရောင်းသီးသန့် Form</span>
+          </button>
+          <button type="button" class="kzm-form-tab tab-rent <?= $curListingType === 'ငှားရန်' ? 'active' : '' ?>" data-listing-val="ငှားရန်">
+            <i class="bi bi-calendar2-check-fill"></i><span>အငှားသီးသန့် Form</span>
+          </button>
+          <button type="button" class="kzm-form-tab <?= $curListingType === 'ရောင်း / ငှား' ? 'active' : '' ?>" data-listing-val="ရောင်း / ငှား">
+            <i class="bi bi-lightning-charge-fill"></i><span>ရောင်း / ငှား နှစ်မျိုးလုံး</span>
+          </button>
+          <button type="button" class="kzm-form-tab tab-sell <?= $curListingType === 'ရောင်းချလိုသော' ? 'active' : '' ?>" data-listing-val="ရောင်းချလိုသော">
+            <i class="bi bi-arrow-repeat"></i><span>ရောင်းချလိုသော (Consignment)</span>
+          </button>
+        </div>
+        <input type="hidden" name="listing_type" id="listingTypeInput" value="<?= h($curListingType) ?>">
+      </div>
+
       <h2>အခြေခံ အချက်အလက် & ဈေးနှုန်း</h2>
       <div class="form-grid">
         <div class="field"><label>KZM No</label><input name="kzm_no" value="<?= h($g['kzm_no'] ?? '') ?>" placeholder="ဥပမာ: 638"></div>
         <div class="field">
           <label>Status</label>
-          <select name="status">
+          <select name="status" id="statusSelect">
             <?php foreach (['In Stock', 'Rented', 'Sold', 'Consignment'] as $st): ?>
               <option value="<?= h($st) ?>" <?= ($g['status'] ?? 'In Stock') === $st ? 'selected' : '' ?>><?= h($st) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
         <div class="field">
-          <label>အရောင်း/အငှား အမျိုးအစား</label>
-          <select name="listing_type">
-            <?php foreach (['ရောင်း / ငှား', 'ရောင်းရန်', 'ငှားရန်', 'ရောင်းချလိုသော'] as $lt): ?>
-              <option value="<?= h($lt) ?>" <?= ($g['listing_type'] ?? 'ရောင်း / ငှား') === $lt ? 'selected' : '' ?>><?= h($lt) ?></option>
-            <?php endforeach; ?>
-          </select>
+          <label>လက်ရှိ Form ကဏ္ဍ</label>
+          <input type="text" id="listingTypeBadge" value="<?= h($curListingType) ?>" readonly style="background:#f8fafc;font-weight:700;color:var(--navy);">
         </div>
-        <div class="field"><label>Price (ရောင်းဈေး)</label><input name="price" value="<?= h($g['price'] ?? '') ?>" placeholder="ဥပမာ: 450 သိန်း"></div>
-        <div class="field"><label>Rental Rate / Day</label><input name="rental_rate_day" value="<?= h($g['rental_rate_day'] ?? '') ?>"></div>
-        <div class="field"><label>Rental Rate / Month</label><input name="rental_rate_month" value="<?= h($g['rental_rate_month'] ?? '') ?>"></div>
+
+        <!-- Dedicated Sale Price Section -->
+        <div class="span-3 admin-pricing-section section-sale" id="adminSaleSection" style="<?= $curListingType === 'ငှားရန်' ? 'display:none;' : '' ?>">
+          <div class="fw-bold mb-2" style="color:#92400e;"><i class="bi bi-bag-check-fill me-1"></i>အရောင်း ဈေးနှုန်း သတ်မှတ်ချက် (Sale Pricing)</div>
+          <div class="form-grid">
+            <div class="field span-2">
+              <label>ရောင်းဈေး (Sale Price)</label>
+              <input name="price" value="<?= h($g['price'] ?? '') ?>" placeholder="ဥပမာ: 450 သိန်း (ညှိနှိုင်း)">
+            </div>
+            <div class="field">
+              <label class="muted">ဈေးနှုန်း မှတ်သားချက်</label>
+              <div class="small muted pt-2">ဗလာထားပါက "ဖုန်းဆက် မေးမြန်းရန်" ဟု ပြသပေးပါမည်။</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Rental Pricing Section -->
+        <div class="span-3 admin-pricing-section section-rent" id="adminRentSection" style="<?= in_array($curListingType, ['ရောင်းရန်', 'ရောင်းချလိုသော'], true) ? 'display:none;' : '' ?>">
+          <div class="fw-bold mb-2" style="color:#1e40af;"><i class="bi bi-calendar2-check-fill me-1"></i>အငှား နှုန်းထား သတ်မှတ်ချက် (Rental Pricing)</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>နေ့စဉ် ငှားရမ်းခ (Rental Rate / Day)</label>
+              <input name="rental_rate_day" value="<?= h($g['rental_rate_day'] ?? '') ?>" placeholder="ဥပမာ: 150,000 ကျပ် / ရက်">
+            </div>
+            <div class="field">
+              <label>လစဉ် ငှားရမ်းခ (Rental Rate / Month)</label>
+              <input name="rental_rate_month" value="<?= h($g['rental_rate_month'] ?? '') ?>" placeholder="ဥပမာ: 25 သိန်း / လ">
+            </div>
+            <div class="field">
+              <label class="muted">အငှား ဖော်ပြမှု</label>
+              <div class="small muted pt-2">Detail စာမျက်နှာတွင် နေ့စဉ်/လစဉ် သီးသန့် ပြသပေးပါမည်။</div>
+            </div>
+          </div>
+        </div>
 
         <div class="field span-2">
           <label>မီးစက် ဓာတ်ပုံ တင်ရန် (Cover Photo - JPG / PNG / WEBP)</label>
@@ -287,6 +356,7 @@ include __DIR__ . '/../includes/header.php';
         <div class="field"><label>Motor 2.5HP</label><input name="motor_2_5hp" value="<?= h($g['motor_2_5hp'] ?? '') ?>"></div>
         <div class="field"><label>Motor 3HP</label><input name="motor_3hp" value="<?= h($g['motor_3hp'] ?? '') ?>"></div>
         <div class="field span-3"><label>အသုံးပြုနိုင်သည့် ပစ္စည်းအမျိုးအစားများ</label><textarea name="appliances" rows="2"><?= h($g['appliances'] ?? '') ?></textarea></div>
+        <div class="field span-3"><label>အပိုမှတ်ချက် / စစ်ဆေးချက် သို့မဟုတ် အငှားစည်းကမ်းချက် (Notes)</label><textarea name="notes" rows="2" placeholder="ဥပမာ: အင်ဂျင်အသစ်နီးပါး၊ ရန်ကုန်မြို့တွင်း အခမဲ့ပို့ဆောင်ပေးသည်..."><?= h($g['notes'] ?? '') ?></textarea></div>
       </div>
 
       <div style="margin-top:22px;display:flex;gap:10px;">

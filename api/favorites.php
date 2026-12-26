@@ -36,6 +36,12 @@ if ($method === 'POST') {
         api_error('Invalid generator_id.', 422);
     }
 
+    $gChk = $pdo->prepare("SELECT id FROM generators WHERE id = ?");
+    $gChk->execute([$genId]);
+    if (!$gChk->fetchColumn()) {
+        api_error('Generator not found.', 404);
+    }
+
     $chk = $pdo->prepare("SELECT id FROM user_favorites WHERE user_id = ? AND generator_id = ?");
     $chk->execute([$uid, $genId]);
     $existing = $chk->fetchColumn();
