@@ -51,7 +51,10 @@ include __DIR__ . '/includes/header.php';
   <div class="container">
     <div class="login-card" style="max-width:440px;">
       <div style="text-align:center;margin-bottom:22px;">
-        <div class="brand-mark" style="margin:0 auto 12px;">⚡</div>
+        <picture>
+          <source srcset="<?= h(url('assets/images/logo.webp')) ?>" type="image/webp">
+          <img src="<?= h(url('assets/images/logo.png')) ?>" alt="<?= h(SITE_NAME) ?>" style="height:56px;width:auto;margin:0 auto 14px;display:block;">
+        </picture>
         <h1 style="margin:0;font-size:1.4rem;">အကောင့်သို့ ဝင်ရောက်ရန်</h1>
         <p class="muted" style="margin:5px 0 0;font-size:0.88rem;"><?= h(SITE_NAME) ?> အသုံးပြုသူအကောင့်</p>
       </div>

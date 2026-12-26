@@ -93,7 +93,13 @@ include __DIR__ . '/includes/header.php';
   <div class="container">
     <div class="auth-shell">
       <div class="auth-aside">
-        <span class="hero-pill">⚡ အဖွဲ့ဝင် အကောင့်အသစ်</span>
+        <div class="mb-3">
+          <picture>
+            <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>" type="image/webp">
+            <img src="<?= h(url('assets/images/logo-dark.png')) ?>" alt="<?= h(SITE_NAME) ?>" style="height:48px;width:auto;">
+          </picture>
+        </div>
+        <span class="hero-pill" style="width:fit-content;">⚡ အဖွဲ့ဝင် အကောင့်အသစ်</span>
         <h1><?= h(SITE_NAME) ?> တွင် အကောင့်ဖွင့်ပါ</h1>
         <p>အကောင့်ဖွင့်ထားခြင်းဖြင့် မီးစက်များကို သိမ်းဆည်းထားနိုင်ခြင်း၊ မေးမြန်းထားသော စာရင်းများကို ပြန်လည်စစ်ဆေးနိုင်ခြင်းနှင့် ပိုမိုမြန်ဆန်စွာ ဝန်ဆောင်မှုရယူနိုင်ပါသည်။</p>
         <ul class="auth-perks">

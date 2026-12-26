@@ -3,12 +3,14 @@
     <div class="container">
       <div class="row g-4 pb-4 border-bottom border-light border-opacity-10">
         <div class="col-lg-5">
-          <div class="footer-brand">
-            <span class="brand-mark"><i class="bi bi-lightning-charge-fill"></i></span>
-            <div>
-              <strong class="fs-5"><?= h(SITE_NAME) ?></strong>
-              <div class="text-warning small fw-semibold"><?= h(SITE_TAGLINE) ?></div>
-            </div>
+          <div class="footer-brand flex-column align-items-start gap-2">
+            <a href="<?= h(url('index.php')) ?>" aria-label="<?= h(SITE_NAME) ?>">
+              <picture>
+                <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>" type="image/webp">
+                <img src="<?= h(url('assets/images/logo-dark.png')) ?>" alt="<?= h(SITE_NAME) ?> Logo" class="footer-logo-img" width="208" height="52">
+              </picture>
+            </a>
+            <div class="text-warning small fw-semibold"><?= h(SITE_NAME) ?> — <?= h(SITE_TAGLINE) ?></div>
           </div>
           <p class="footer-desc text-light text-opacity-75 mb-3"><?= h(SITE_DESC) ?></p>
           <div class="d-flex gap-2 flex-wrap">

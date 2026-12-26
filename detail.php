@@ -159,7 +159,7 @@ include __DIR__ . '/includes/header.php';
             <img id="detailMainImg" src="<?= h($galleryUrls[0]) ?>" alt="<?= h($title) ?>">
           <?php else: ?>
             <div class="gen-placeholder">
-              <span class="ph-icon" style="font-size:3rem;">⚡</span>
+              <img src="<?= h(url('assets/images/logo-mark.png')) ?>" alt="KZM" style="width:76px;height:76px;object-fit:contain;margin-bottom:8px;">
               <span><?= h($title) ?></span>
             </div>
           <?php endif; ?>

@@ -3,9 +3,12 @@ require_once __DIR__ . '/bootstrap.php';
 
 api_json([
     'ok'       => true,
-    'app'      => SITE_NAME,
-    'tagline'  => SITE_TAGLINE,
-    'version'  => '1.2.0',
+    'app'           => SITE_NAME,
+    'tagline'       => SITE_TAGLINE,
+    'logo_url'      => api_abs_url('assets/images/logo.png'),
+    'logo_dark_url' => api_abs_url('assets/images/logo-dark.png'),
+    'logo_mark_url' => api_abs_url('assets/images/logo-mark.png'),
+    'version'       => '1.2.1',
     'base_url' => api_base_url() . '/api',
     'endpoints' => [
         'GET  /api/home.php'                       => 'Home stats, listing_categories (with counts), featured generators, contact info',

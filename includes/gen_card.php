@@ -17,7 +17,7 @@ $isFav = is_favorite((int)$g['id']);
         <img src="<?= h($imgUrl) ?>" alt="<?= h($title) ?>" loading="lazy">
       <?php else: ?>
         <div class="gen-placeholder">
-          <span class="ph-icon"><i class="bi bi-lightning-charge-fill"></i></span>
+          <img src="<?= h(url('assets/images/logo-mark.png')) ?>" alt="KZM" style="width:54px;height:54px;object-fit:contain;margin-bottom:6px;">
           <span><?= h($title) ?></span>
         </div>
       <?php endif; ?>

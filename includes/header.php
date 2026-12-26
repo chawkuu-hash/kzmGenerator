@@ -22,7 +22,8 @@ $ogImage = $ogImage ?? full_url($defaultOgRel);
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= h($pageTitle) ?></title>
   <meta name="description" content="<?= h(SITE_DESC) ?>">
-  <link rel="icon" type="image/svg+xml" href="<?= h(url('assets/images/favicon.svg')) ?>">
+  <link rel="icon" type="image/png" sizes="64x64" href="<?= h(url('assets/images/favicon.png')) ?>?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="<?= h(url('assets/images/apple-touch-icon.png')) ?>?v=2">
   <link rel="canonical" href="<?= h($ogUrl) ?>">
   <meta property="og:title" content="<?= h($pageTitle) ?>">
   <meta property="og:description" content="<?= h(SITE_DESC) ?>">
@@ -35,18 +36,17 @@ $ogImage = $ogImage ?? full_url($defaultOgRel);
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
-  <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>?v=5.4">
+  <link rel="stylesheet" href="<?= h(url('assets/css/style.css')) ?>?v=5.5">
 </head>
 <body>
   <header class="site-header sticky-top">
     <nav class="navbar navbar-expand-xl navbar-dark py-2">
       <div class="container">
-        <a href="<?= h(url('index.php')) ?>" class="navbar-brand brand m-0 p-0">
-          <span class="brand-mark" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></span>
-          <span class="brand-text">
-            <strong>Ko Zaw Mg</strong>
-            <small>မီးစက် Second ရောင်း • ဝယ် • ငှား</small>
-          </span>
+        <a href="<?= h(url('index.php')) ?>" class="navbar-brand brand m-0 p-0" aria-label="<?= h(SITE_NAME) ?>">
+          <picture>
+            <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>" type="image/webp">
+            <img src="<?= h(url('assets/images/logo-dark.png')) ?>" alt="<?= h(SITE_NAME) ?> Logo" class="brand-logo-img" width="176" height="44">
+          </picture>
         </a>
 
         <button class="navbar-toggler border-secondary shadow-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNavDrawer" aria-controls="mobileNavDrawer" aria-label="မီနူးဖွင့်ရန်">
@@ -102,11 +102,10 @@ $ogImage = $ogImage ?? full_url($defaultOgRel);
   <div class="offcanvas offcanvas-end kzm-offcanvas text-bg-dark" tabindex="-1" id="mobileNavDrawer" aria-labelledby="mobileNavLabel">
     <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
       <div class="d-flex align-items-center gap-2" id="mobileNavLabel">
-        <span class="brand-mark" style="width:34px;height:34px;font-size:16px;"><i class="bi bi-lightning-charge-fill"></i></span>
-        <div>
-          <strong class="d-block lh-sm">Ko Zaw Mg</strong>
-          <small class="text-secondary" style="font-size:0.72rem;">မီးစက် ရောင်း • ဝယ် • ငှား</small>
-        </div>
+        <picture>
+          <source srcset="<?= h(url('assets/images/logo-dark.webp')) ?>" type="image/webp">
+          <img src="<?= h(url('assets/images/logo-dark.png')) ?>" alt="<?= h(SITE_NAME) ?>" style="height:36px;width:auto;">
+        </picture>
       </div>
       <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>

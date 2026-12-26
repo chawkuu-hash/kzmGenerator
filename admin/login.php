@@ -27,7 +27,10 @@ include __DIR__ . '/../includes/header.php';
   <div class="container">
     <div class="login-card">
       <div style="text-align:center;margin-bottom:20px;">
-        <div class="brand-mark" style="margin:0 auto 10px;">⚡</div>
+        <picture>
+          <source srcset="<?= h(url('assets/images/logo.webp')) ?>" type="image/webp">
+          <img src="<?= h(url('assets/images/logo.png')) ?>" alt="<?= h(SITE_NAME) ?>" style="height:54px;width:auto;margin:0 auto 12px;display:block;">
+        </picture>
         <h1 style="margin:0;font-size:1.35rem;">Admin Panel</h1>
         <p class="muted" style="margin:4px 0 0;font-size:0.86rem;"><?= h(SITE_NAME) ?> စီမံခန့်ခွဲမှု</p>
       </div>
