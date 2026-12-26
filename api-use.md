@@ -1,7 +1,7 @@
 # Ko Zaw Mg မီးစက် — Android / Mobile API အသုံးပြုနည်း (`api-use.md`)
 
 **Base URL:** `https://fgk.ije.mybluehost.me/website_29befbdc/api/`  
-**API Version:** `1.1.0`  
+**API Version:** `1.2.2`  
 **Response Format:** JSON (`UTF-8`, Myanmar Unicode supported)
 
 ---
@@ -48,13 +48,17 @@ Authorization: Bearer <YOUR_TOKEN_HERE>
     { "key": "want_to_sell", "title": "ရောင်းချလိုသော မီးစက်များ", "count": 0 }
   ],
   "categories": [
-    { "key": "home", "title": "အိမ်သုံး / ဆိုင်သုံး", "range": "3 - 15 kVA" },
-    { "key": "biz", "title": "လုပ်ငန်းသုံး / ရုံးသုံး", "range": "20 - 30 kVA" },
-    { "key": "ind", "title": "စက်ရုံသုံး / ဟိုတယ်သုံး", "range": "40 - 100 kVA" }
+    { "key": "home", "title": "အိမ်သုံး / ဆိုင်သုံး", "range": "3 - 16 kVA" },
+    { "key": "biz", "title": "လုပ်ငန်းသုံး / ရုံးသုံး", "range": "17 - 35 kVA" },
+    { "key": "ind", "title": "စက်ရုံသုံး / ဟိုတယ်သုံး", "range": "36 - 100+ kVA" }
   ],
   "featured": [ ... ],
   "contact": {
     "site_name": "Ko Zaw Mg မီးစက်",
+    "logo_url": "https://fgk.ije.mybluehost.me/website_29befbdc/assets/images/logo.png",
+    "logo_dark_url": "https://fgk.ije.mybluehost.me/website_29befbdc/assets/images/logo-dark.png",
+    "logo_mark_url": "https://fgk.ije.mybluehost.me/website_29befbdc/assets/images/logo-mark.png",
+    "app_icon_url": "https://fgk.ije.mybluehost.me/website_29befbdc/assets/images/icon-512.png",
     "phone": "...",
     "viber": "...",
     "address": "..."
@@ -68,16 +72,17 @@ Authorization: Bearer <YOUR_TOKEN_HERE>
   - `q`: ရှာဖွေရန် (KZM No, Brand, Model, Engine, kVA)
   - `type`: `sale` (ရောင်းရန်) | `rent` (ငှားရန်) | `want_to_sell` (ရောင်းချလိုသော)
   - `brand`: Brand အမည် (ဥပမာ `Denyo`, `Cummins`)
-  - `range`: `home` (3–15 kVA) | `biz` (20–35 kVA) | `ind` (40+ kVA)
+  - `range`: `home` (3–16 kVA) | `biz` (17–35 kVA) | `ind` (36+ kVA)
   - `status`: `In Stock` | `Rented` | `Sold` | `Consignment`
   - `phase`: `single` | `3`
+  - `photo`: `1` ထည့်ပါက ဓာတ်ပုံပါရှိသော မီးစက်များသာ ပြသမည်
   - `page`: စာမျက်နှာနံပါတ် (default `1`)
   - `limit`: တစ်မျက်နှာလျှင် အရေအတွက် (default `20`, max `50`)
-- **Example:** `GET /api/generators.php?type=sale&brand=Denyo&page=1&limit=10`
+- **Example:** `GET /api/generators.php?type=sale&brand=Denyo&photo=1&page=1&limit=10`
 
-### 2.4 Generator Detail (Specs + Multi-Photo Gallery)
+### 2.4 Generator Detail (Specs + Rental Rates + Notes + Multi-Photo Gallery)
 - **GET** `/api/generator_detail.php?id=1`
-- **Returns:** `generator` (full specs, `load_capacities.aircon`, `load_capacities.motor`, `appliances`, `gallery` array of full image URLs, `is_favorite`) နှင့် `related` array.
+- **Returns:** `generator` (full specs, `price`, `rental_rate_day`, `rental_rate_month`, `notes`, `load_capacities.aircon`, `load_capacities.motor`, `appliances`, `gallery` array of full image URLs, `gallery_items` `[{ "id", "image_url" }]`, `is_favorite`) နှင့် `related` array.
 
 ### 2.5 kVA Load Calculator
 - **GET** or **POST** `/api/calculator.php`
@@ -155,21 +160,55 @@ Authorization: Bearer <YOUR_TOKEN_HERE>
 ```
 - **Response:** `{ "ok": true, "generator_id": 12, "saved": true }`
 
-### 3.6 Inquiries (ရောင်း / ဝယ် / ငှား / လဲလှယ် တင်သွင်းခြင်း)
+### 3.6 Inquiries — အရောင်း Form / အငှား Form သီးသန့်စီ ပေးပို့ခြင်း
 - **POST** `/api/inquiries.php` *(Public သို့မဟုတ် Bearer Token)*:
+
+**၁။ အရောင်း / ဝယ်ယူရန် Form (`form_kind = "sale"`):**
 ```json
 {
-  "inquiry_type": "ဝယ်ယူရန်",
+  "form_kind": "sale",
+  "sale_subtype": "ဝယ်ယူရန်",
   "customer_name": "ဦးကျော်ဇင်",
   "phone": "09791234567",
   "generator_id": 12,
   "kzm_no": "638",
+  "needed_kva": "Denyo 25 kVA",
+  "budget_or_price": "သိန်း ၁၅၀ ဝန်းကျင်",
   "location": "ရန်ကုန်",
   "message": "ဈေးနှုန်းနှင့် ပို့ဆောင်ခ မေးမြန်းလိုပါသည်"
 }
 ```
-  - `inquiry_type` တန်ဖိုးများ: `ဝယ်ယူရန်`, `ငှားရမ်းရန်`, `ရောင်းချရန်`, `လဲလှယ်ရန်`
-- **GET** `/api/inquiries.php` *(Bearer Required)* → မိမိပေးပို့ထားသော မေးမြန်းချက် မှတ်တမ်းများ
+
+**၂။ အငှား Form (`form_kind = "rent"`):**
+```json
+{
+  "form_kind": "rent",
+  "customer_name": "ဦးကျော်ဇင် (ဆောက်လုပ်ရေး)",
+  "phone": "09791234567",
+  "generator_id": 2,
+  "kzm_no": "611",
+  "needed_kva": "45 – 60 kVA",
+  "rental_plan": "လစဉ်ငှား (Monthly)",
+  "rental_qty": "၃ လ",
+  "rental_start_date": "2026-12-28",
+  "location": "မရမ်းကုန်း ဆောက်လုပ်ရေးဆိုဒ်",
+  "message": "မီးကြိုး ပေ ၁၀၀ လိုအပ်ပါသည်"
+}
+```
+
+**၃။ မီးစက် ပြန်ရောင်းချရန် Form (`form_kind = "sell"`):**
+```json
+{
+  "form_kind": "sell",
+  "customer_name": "ဦးကျော်ဇင်",
+  "phone": "09791234567",
+  "needed_kva": "Denyo 25 kVA (Isuzu Engine)",
+  "budget_or_price": "သိန်း ၁၈၀ (ညှိနှိုင်း)",
+  "location": "တောင်ဒဂုံ စက်မှုဇုန်",
+  "message": "Running hours 3200 နာရီ၊ အင်ဂျင်အော်ရီဂျင်နယ်"
+}
+```
+- **GET** `/api/inquiries.php` *(Bearer Required)* → မိမိပေးပို့ထားသော အရောင်း/အငှား မေးမြန်းချက် မှတ်တမ်းများ (`rental_start_date`, `rental_duration`, `needed_kva`, `budget_or_price`, `status` အပြည့်အစုံ ပါဝင်သည်)
 
 ---
 
@@ -202,8 +241,9 @@ Authorization: Bearer <YOUR_TOKEN_HERE>
 ### 4.5 Admin Generators Management
 - **POST** `/api/admin.php?action=generator_status` → `{ "id": 12, "status": "Rented" }`
 - **POST** `/api/admin.php?action=generator_listing_type` → `{ "id": 12, "listing_type": "ရောင်းရန်" }`
-- **POST** `/api/admin.php?action=generator_save` (JSON သို့မဟုတ် Multipart `photo` ဖိုင်ဖြင့် Create/Update)
-- **POST** `/api/admin.php?action=generator_delete` → `{ "id": 12 }`
+- **POST** `/api/admin.php?action=generator_save` (JSON သို့မဟုတ် Multipart `photo` + `gallery_photos[]` + `notes` + `price` + `rental_rate_day` + `rental_rate_month` ဖြင့် Create/Update)
+- **POST** `/api/admin.php?action=gallery_upload` (Multipart `generator_id` + `gallery_photos[]` ဖြင့် အပိုဓာတ်ပုံများစွာ တင်ရန်)
+- **POST** `/api/admin.php?action=generator_delete` → `{ "id": 12 }` (Server ပေါ်ရှိ cover နှင့် gallery ပုံဖိုင်များပါ ဘေးကင်းစွာ တွဲဖျက်ပေးသည်)
 - **POST** `/api/admin.php?action=gallery_delete` → `{ "id": 7 }`
 
 ### 4.6 Admin Backup Download (Excel+Photo `.xlsx` & SQLite `.db`)

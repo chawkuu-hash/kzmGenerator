@@ -27,22 +27,36 @@ if ($method === 'POST') {
     $name = trim($in['customer_name'] ?? ($user['full_name'] ?? ''));
     $phone = trim($in['phone'] ?? ($user['phone'] ?? ''));
     $formKind = trim($in['form_kind'] ?? '');
-    $type = trim($in['inquiry_type'] ?? match ($formKind) {
-        'rent' => 'ငှားရမ်းရန်',
-        'sell' => 'ရောင်းချရန်',
+    $saleSubtype = trim($in['sale_subtype'] ?? 'ဝယ်ယူရန်');
+    $defaultInqType = match ($formKind) {
+        'rent'  => 'ငှားရမ်းရန်',
+        'sell'  => 'ရောင်းချရန်',
+        'sale'  => (in_array($saleSubtype, ['ဝယ်ယူရန်', 'လဲလှယ်ရန်'], true) ? $saleSubtype : 'ဝယ်ယူရန်'),
         default => 'ဝယ်ယူရန်',
-    });
+    };
+    $type = trim($in['inquiry_type'] ?? '') ?: $defaultInqType;
     $location = trim($in['location'] ?? ($user['location'] ?? ''));
     $genId = isset($in['generator_id']) && (int)$in['generator_id'] > 0 ? (int)$in['generator_id'] : null;
     $kzmNo = trim($in['kzm_no'] ?? '');
     $message = trim($in['message'] ?? '');
     $rentalStart = trim($in['rental_start_date'] ?? '');
     $rentalDuration = trim($in['rental_duration'] ?? '');
+    if ($rentalDuration === '') {
+        $rentalPlan = trim($in['rental_plan'] ?? '');
+        $rentalQty = trim($in['rental_qty'] ?? '');
+        $rentalDuration = implode(' — ', array_filter([$rentalQty, $rentalPlan]));
+    }
     $neededKva = trim($in['needed_kva'] ?? '');
     $budgetOrPrice = trim($in['budget_or_price'] ?? '');
 
     if ($name === '' || $phone === '') {
         api_error('အမည်နှင့် ဖုန်းနံပါတ် ထည့်သွင်းပါ။', 422);
+    }
+    if ($formKind === 'rent' && $rentalDuration === '' && $rentalStart === '') {
+        api_error('ငှားရမ်းလိုသည့် ကာလ သို့မဟုတ် စတင်သုံးမည့်ရက် ထည့်သွင်းပါ။', 422);
+    }
+    if ($formKind === 'sell' && $neededKva === '') {
+        api_error('ရောင်းချလိုသော မီးစက် Brand / kVA ထည့်သွင်းပါ။', 422);
     }
 
     if ($genId !== null && $kzmNo === '') {
